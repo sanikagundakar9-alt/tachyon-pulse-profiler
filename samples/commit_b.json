@@ -1,0 +1,9 @@
+{
+  "commit": "e4f5g6h",
+  "top_stacks": [
+    {"stack": "main;handle_request;json.loads", "samples": 145},
+    {"stack": "main;handle_request;db_query", "samples": 95},
+    {"stack": "main;background_worker;compress", "samples": 30},
+    {"stack": "main;handle_request;new_validator", "samples": 25}
+  ]
+}

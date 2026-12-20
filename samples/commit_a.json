@@ -1,0 +1,8 @@
+{
+  "commit": "a1b2c3d",
+  "top_stacks": [
+    {"stack": "main;handle_request;json.loads", "samples": 40},
+    {"stack": "main;handle_request;db_query", "samples": 120},
+    {"stack": "main;background_worker;compress", "samples": 30}
+  ]
+}

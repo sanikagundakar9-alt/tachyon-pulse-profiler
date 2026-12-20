@@ -1,40 +1,92 @@
 import argparse
 import json
 import sys
-from profiler.sampler import TachyonSampler
+from pathlib import Path
+from typing import List, Dict, Any
+
+from profiler.diff_engine import DifferentialAnalyzer
 
 
-def main():
+def load_snapshot(file_path: str) -> List[Dict[str, Any]]:
+    """Loads a JSON snapshot file containing folded stack samples."""
+    path = Path(file_path)
+    if not path.exists():
+        print(f"Error: Snapshot file not found -> {file_path}", file=sys.stderr)
+        sys.exit(1)
+
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    if isinstance(data, dict) and "top_stacks" in data:
+        return data["top_stacks"]
+    if isinstance(data, list):
+        return data
+    raise ValueError("Unsupported snapshot format. Expected a JSON list or dict with 'top_stacks'.")
+
+
+def cmd_diff(args: argparse.Namespace) -> None:
+    baseline = load_snapshot(args.baseline)
+    current = load_snapshot(args.current)
+
+    diff_results = DifferentialAnalyzer.compare(
+        baseline,
+        current,
+        min_delta=args.min_delta,
+    )
+
+    if args.format == "json":
+        print(json.dumps(diff_results, indent=2))
+    else:
+        print("\n=== TachyonPulse Differential Report ===")
+        print(f"Baseline: {args.baseline}")
+        print(f"Current : {args.current}\n")
+        print(DifferentialAnalyzer.format_report(diff_results))
+
+    # Exit with non-zero code if regressions exceed threshold (great for CI/CD!)
+    if args.fail_on_regression:
+        regressions = [r for r in diff_results if r["status"] == "REGRESSION"]
+        if regressions:
+            print(
+                f"\n[CI ALERT] Detected {len(regressions)} performance regression(s)!",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="tachyon-pulse",
-        description="TachyonPulse: Zero-Overhead Production Async & Thread Profiler"
+        prog="tachyonpulse",
+        description="TachyonPulse CLI — Zero-Overhead Profiler & Regression Analyzer",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    # 'attach' subcommand
-    attach_parser = subparsers.add_parser("attach", help="Attach profiler to a live Python PID")
-    attach_parser.add_argument("--pid", type=int, required=True, help="Target Process ID (PID)")
-    attach_parser.add_argument("--duration", type=int, default=10, help="Profiling duration in seconds")
-    attach_parser.add_argument("--interval", type=int, default=50, help="Sampling interval in milliseconds")
-    attach_parser.add_argument("--out", type=str, default="profile_output.json", help="Output JSON file")
+    diff_parser = subparsers.add_parser(
+        "diff",
+        help="Compare two JSON profiling snapshots to detect regressions",
+    )
+    diff_parser.add_argument("baseline", help="Path to baseline snapshot (Commit A)")
+    diff_parser.add_argument("current", help="Path to current snapshot (Commit B)")
+    diff_parser.add_argument(
+        "--min-delta",
+        type=int,
+        default=1,
+        help="Minimum sample delta to report (default: 1)",
+    )
+    diff_parser.add_argument(
+        "--format",
+        choices=["table", "json"],
+        default="table",
+        help="Output format (default: table)",
+    )
+    diff_parser.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Exit with code 2 if any regression is found (useful for CI/CD pipelines)",
+    )
+    diff_parser.set_defaults(func=cmd_diff)
 
     args = parser.parse_args()
-
-    if args.command == "attach":
-        print(f"[TachyonPulse] Attaching externally to PID {args.pid} for {args.duration}s...")
-        try:
-            sampler = TachyonSampler(pid=args.pid, interval_ms=args.interval)
-            report = sampler.capture_samples(duration_sec=args.duration)
-
-            with open(args.out, "w", encoding="utf-8") as f:
-                json.dump(report, f, indent=2)
-
-            print(f"[TachyonPulse] Capture complete! Collected {report['total_samples']} samples.")
-            print(f"  -> Avg CPU: {report['avg_cpu_percent']}% | Peak Memory: {report['peak_memory_mb']} MB")
-            print(f"  -> Report saved to: {args.out}")
-        except ValueError as e:
-            print(f"[Error] {e}", file=sys.stderr)
-            sys.exit(1)
+    args.func(args)
 
 
 if __name__ == "__main__":
