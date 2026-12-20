@@ -59,7 +59,7 @@
             font-size: 0.9rem;
         }
 
-        /* Live Status Badge & UI Polish */
+        /* Live Status Badge */
         .status-badge {
             display: inline-flex;
             align-items: center;
@@ -100,6 +100,7 @@
             border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 18px 20px;
+            margin-bottom: 20px;
         }
 
         .card-label {
@@ -120,7 +121,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
             gap: 16px;
-            margin-bottom: 24px;
+            margin-bottom: 4px;
         }
 
         .chart-container {
@@ -134,9 +135,12 @@
             font-size: 1.1rem;
             font-weight: 600;
             margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .hotspot-list {
+        .hotspot-list, .diff-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -170,6 +174,51 @@
             border-radius: 999px;
             transition: width 0.3s ease;
         }
+
+        /* Live Regression Alerts Styling */
+        .diff-item {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.85rem;
+        }
+
+        .diff-badge {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .diff-badge.regression {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+        }
+
+        .diff-badge.improvement {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+
+        .diff-stack {
+            flex: 1;
+            color: var(--text-main);
+            word-break: break-all;
+        }
+
+        .diff-delta {
+            font-weight: 700;
+        }
     </style>
 </head>
 <body>
@@ -186,25 +235,25 @@
         </header>
 
         <section class="metrics-grid">
-            <div class="card">
+            <div class="card" style="margin-bottom: 0;">
                 <div class="card-label">CPU Usage</div>
                 <div class="card-value" id="cpuVal">0.0%</div>
             </div>
-            <div class="card">
+            <div class="card" style="margin-bottom: 0;">
                 <div class="card-label">Memory (RSS)</div>
                 <div class="card-value" id="memVal">0.0 MB</div>
             </div>
-            <div class="card">
+            <div class="card" style="margin-bottom: 0;">
                 <div class="card-label">Active Threads</div>
                 <div class="card-value" id="threadsVal">0</div>
             </div>
-            <div class="card">
+            <div class="card" style="margin-bottom: 0;">
                 <div class="card-label">Profiler Overhead</div>
                 <div class="card-value" style="color: var(--accent-green);">0.00%</div>
             </div>
         </section>
 
-        <section class="charts-grid">
+        <section class="charts-grid" style="margin-top: 20px;">
             <div class="card">
                 <div class="section-title">CPU Utilization (%)</div>
                 <div class="chart-container">
@@ -215,6 +264,18 @@
                 <div class="section-title">Memory RSS (MB)</div>
                 <div class="chart-container">
                     <canvas id="memChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="section-title">
+                <span>Live Regression Alerts (Baseline vs Current)</span>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Week 3 Differential Engine</span>
+            </div>
+            <div class="diff-list" id="diffList">
+                <div class="diff-item">
+                    <span class="diff-stack" style="color: var(--text-muted);">No significant regressions detected yet. Streaming baseline comparisons...</span>
                 </div>
             </div>
         </section>
@@ -292,7 +353,7 @@
             list.innerHTML = '';
             hotspots.forEach(item => {
                 const name = Array.isArray(item) ? item[0] : (item.stack || item.name || String(item));
-                const val = Array.isArray(item) ? item[1] : (item.percent !== undefined ? item.percent : (item.samples || 0));
+                const val = Array.isArray(item) ? item[1] : (item.samples ?? item.percent ?? 0);
                 const el = document.createElement('div');
                 el.className = 'hotspot-item';
                 el.innerHTML = `
@@ -303,6 +364,33 @@
                     <div class="hotspot-bar-bg">
                         <div class="hotspot-bar-fill" style="width: ${Math.min(100, Number(val) || 10)}%;"></div>
                     </div>
+                `;
+                list.appendChild(el);
+            });
+        }
+
+        function renderDiffReport(diffReport) {
+            const list = document.getElementById('diffList');
+            if (!diffReport || diffReport.length === 0) {
+                list.innerHTML = `
+                    <div class="diff-item">
+                        <span class="diff-stack" style="color: var(--text-muted);">No regressions detected compared to baseline snapshot.</span>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = '';
+            diffReport.forEach(item => {
+                const isReg = item.status === 'REGRESSION';
+                const badgeClass = isReg ? 'regression' : 'improvement';
+                const sign = item.delta > 0 ? '+' : '';
+                const deltaColor = isReg ? '#f87171' : '#34d399';
+                const el = document.createElement('div');
+                el.className = 'diff-item';
+                el.innerHTML = `
+                    <span class="diff-badge ${badgeClass}">${item.status}</span>
+                    <span class="diff-stack">${item.stack}</span>
+                    <span class="diff-delta" style="color: ${deltaColor};">${sign}${item.delta} (${sign}${item.pct_change}%)</span>
                 `;
                 list.appendChild(el);
             });
@@ -321,9 +409,9 @@
                 try {
                     const data = JSON.parse(event.data);
                     const now = new Date().toLocaleTimeString();
-                    const cpu = Number(data.cpu_percent ?? data.cpu ?? 0).toFixed(1);
-                    const mem = Number(data.memory_mb ?? data.mem_mb ?? 0).toFixed(1);
-                    const threads = data.threads ?? data.num_threads ?? 0;
+                    const cpu = Number(data.cpu_percent ?? 0).toFixed(1);
+                    const mem = Number(data.memory_mb ?? 0).toFixed(1);
+                    const threads = data.threads ?? 0;
 
                     document.getElementById('cpuVal').textContent = `${cpu}%`;
                     document.getElementById('memVal').textContent = `${mem} MB`;
@@ -344,6 +432,9 @@
 
                     if (data.top_stacks) {
                         renderHotspots(data.top_stacks);
+                    }
+                    if (data.diff_report) {
+                        renderDiffReport(data.diff_report);
                     }
                 } catch (err) {
                     console.error('WebSocket parse error:', err);
