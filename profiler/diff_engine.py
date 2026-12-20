@@ -1,4 +1,4 @@
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, Union
 
 
 class DifferentialAnalyzer:
@@ -8,15 +8,33 @@ class DifferentialAnalyzer:
     """
 
     @staticmethod
-    def parse_snapshot(snapshot: List[Tuple[str, int]]) -> Dict[str, int]:
-        """Converts a list of (stack, count) tuples into a dictionary."""
-        return {stack: int(count) for stack, count in snapshot}
+    def parse_snapshot(
+        snapshot: List[Union[Dict[str, Any], Tuple[str, int]]]
+    ) -> Dict[str, int]:
+        """Converts dicts (e.g. {'stack': ..., 'samples': ...}) or (stack, count) tuples into a dictionary."""
+        result: Dict[str, int] = {}
+        for item in snapshot:
+            if isinstance(item, dict):
+                stack = str(item.get("stack") or item.get("name") or "unknown")
+                count = int(
+                    item.get("samples")
+                    or item.get("count")
+                    or item.get("value")
+                    or 0
+                )
+            elif isinstance(item, (list, tuple)) and len(item) >= 2:
+                stack = str(item[0])
+                count = int(item[1])
+            else:
+                continue
+            result[stack] = result.get(stack, 0) + count
+        return result
 
     @classmethod
     def compare(
         cls,
-        baseline: List[Tuple[str, int]],
-        current: List[Tuple[str, int]],
+        baseline: List[Union[Dict[str, Any], Tuple[str, int]]],
+        current: List[Union[Dict[str, Any], Tuple[str, int]]],
         min_delta: int = 1,
     ) -> List[Dict]:
         """
