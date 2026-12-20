@@ -5,9 +5,13 @@ import psutil
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 from profiler.stack_walker import AsyncStackWalker
+from profiler.diff_engine import DifferentialAnalyzer
 
 app = FastAPI(title="TachyonPulse Live APM Dashboard")
 walker = AsyncStackWalker()
+
+# Keep the first snapshot as Baseline (Commit A) for live regression diffing
+baseline_snapshot = []
 
 
 @app.get("/")
@@ -17,8 +21,19 @@ async def get_dashboard():
         return HTMLResponse(content=f.read())
 
 
+@app.get("/api/diff")
+async def get_latest_diff():
+    """REST endpoint to inspect current snapshot vs baseline."""
+    current_stacks = walker.get_folded_report()[:15]
+    if not baseline_snapshot:
+        return {"message": "Baseline not captured yet.", "diff": []}
+    diff_results = DifferentialAnalyzer.compare(baseline_snapshot, current_stacks)
+    return {"diff": diff_results}
+
+
 @app.websocket("/ws/metrics")
 async def websocket_metrics(websocket: WebSocket):
+    global baseline_snapshot
     await websocket.accept()
     current_proc = psutil.Process(os.getpid())
     current_proc.cpu_percent(interval=None)
@@ -35,16 +50,28 @@ async def websocket_metrics(websocket: WebSocket):
             async_tasks = walker.capture_async_tasks()
             top_stacks = walker.get_folded_report()[:8]
 
+            # Set baseline on first non-empty sample
+            if not baseline_snapshot and top_stacks:
+                baseline_snapshot = list(top_stacks)
+
+            # Compute live differential report against baseline
+            diff_report = []
+            if baseline_snapshot and top_stacks:
+                diff_report = DifferentialAnalyzer.compare(
+                    baseline_snapshot, top_stacks
+                )[:5]
+
             payload = {
                 "cpu_percent": cpu,
                 "memory_mb": mem_mb,
                 "threads": threads,
                 "active_tasks": len(async_tasks),
                 "top_stacks": top_stacks,
-                "tasks_preview": async_tasks[:5]
+                "diff_report": diff_report,
+                "tasks_preview": async_tasks[:5],
             }
 
             await websocket.send_text(json.dumps(payload))
-            await asyncio.sleep(1.0)
+            await asyncio.sleep(2.0)  # Week 3: 2-second live streaming interval
     except WebSocketDisconnect:
         pass
