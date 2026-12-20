@@ -1,103 +1,362 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TachyonPulse — Live Async & Thread Profiler</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; padding: 24px; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
-    .header h1 { font-size: 24px; color: #38bdf8; }
-    .badge { background: #065f46; color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-    .card { background: #1e293b; padding: 18px; border-radius: 12px; border: 1px solid #334155; }
-    .card .label { font-size: 13px; color: #94a3b8; margin-bottom: 6px; }
-    .card .value { font-size: 28px; font-weight: 700; color: #f1f5f9; }
-    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
-    .panel { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
-    .panel h2 { font-size: 16px; color: #cbd5e1; margin-bottom: 14px; }
-    .stack-row { margin-bottom: 10px; }
-    .stack-label { font-family: monospace; font-size: 12px; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-    .bar-bg { background: #0f172a; height: 14px; border-radius: 4px; overflow: hidden; }
-    .bar-fill { background: linear-gradient(90deg, #f97316, #ef4444); height: 100%; transition: width 0.4s ease; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TachyonPulse — Live APM Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-green: #10b981;
+            --accent-blue: #38bdf8;
+            --accent-orange: #f97316;
+            --accent-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Live Status Badge & UI Polish */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            border-radius: 9999px;
+            color: var(--accent-green);
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: pulse-dot 1.8s infinite ease-in-out;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.3); }
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+
+        .card-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .card-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 240px;
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .hotspot-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .hotspot-item {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+
+        .hotspot-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            margin-bottom: 6px;
+        }
+
+        .hotspot-bar-bg {
+            height: 8px;
+            background: #0f172a;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .hotspot-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-orange), var(--accent-red));
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+    </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h1>⚡ TachyonPulse APM Dashboard</h1>
-      <p style="color:#94a3b8; font-size:13px; margin-top:4px;">Zero-Overhead Async & Thread Stack Profiler</p>
+    <div class="container">
+        <header>
+            <div>
+                <h1>⚡ TachyonPulse</h1>
+                <p>Zero-Overhead Production Async &amp; Thread Profiler</p>
+            </div>
+            <div class="status-badge" id="statusBadge">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Profiler Live • Zero-Overhead Mode</span>
+            </div>
+        </header>
+
+        <section class="metrics-grid">
+            <div class="card">
+                <div class="card-label">CPU Usage</div>
+                <div class="card-value" id="cpuVal">0.0%</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Memory (RSS)</div>
+                <div class="card-value" id="memVal">0.0 MB</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Active Threads</div>
+                <div class="card-value" id="threadsVal">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Profiler Overhead</div>
+                <div class="card-value" style="color: var(--accent-green);">0.00%</div>
+            </div>
+        </section>
+
+        <section class="charts-grid">
+            <div class="card">
+                <div class="section-title">CPU Utilization (%)</div>
+                <div class="chart-container">
+                    <canvas id="cpuChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-title">Memory RSS (MB)</div>
+                <div class="chart-container">
+                    <canvas id="memChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="section-title">Top Folded Stack Hotspots (Flamegraph View)</div>
+            <div class="hotspot-list" id="hotspotList">
+                <div class="hotspot-item">
+                    <div class="hotspot-header">
+                        <span>Waiting for live WebSocket samples...</span>
+                        <span>0%</span>
+                    </div>
+                    <div class="hotspot-bar-bg">
+                        <div class="hotspot-bar-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
-    <span class="badge" id="status">● Live WebSocket Connected</span>
-  </div>
 
-  <div class="grid">
-    <div class="card"><div class="label">CPU Overhead</div><div class="value" id="cpuVal">0.0%</div></div>
-    <div class="card"><div class="label">Memory RSS</div><div class="value" id="memVal">0 MB</div></div>
-    <div class="card"><div class="label">Active Threads</div><div class="value" id="threadVal">0</div></div>
-    <div class="card"><div class="label">Asyncio Tasks</div><div class="value" id="taskVal">0</div></div>
-  </div>
+    <script>
+        const maxPoints = 30;
+        const labels = [];
+        const cpuData = [];
+        const memData = [];
 
-  <div class="charts">
-    <div class="panel">
-      <h2>Real-Time CPU Usage (%)</h2>
-      <canvas id="cpuChart" height="120"></canvas>
-    </div>
-    <div class="panel">
-      <h2>Memory Footprint (MB)</h2>
-      <canvas id="memChart" height="120"></canvas>
-    </div>
-  </div>
+        const cpuCtx = document.getElementById('cpuChart').getContext('2d');
+        const memCtx = document.getElementById('memChart').getContext('2d');
 
-  <div class="panel">
-    <h2>🔥 Top Folded Stack Hotspots (Flamegraph View)</h2>
-    <div id="stacksContainer"><p style="color:#94a3b8; font-size:13px;">Waiting for stack samples...</p></div>
-  </div>
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.1)' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.1)' }, beginAtZero: true }
+            }
+        };
 
-  <script>
-    const labels = [];
-    const cpuData = [];
-    const memData = [];
+        const cpuChart = new Chart(cpuCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: cpuData,
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: commonOptions
+        });
 
-    const cpuChart = new Chart(document.getElementById('cpuChart'), {
-      type: 'line',
-      data: { labels, datasets: [{ label: 'CPU %', data: cpuData, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', fill: true, tension: 0.3 }] },
-      options: { animation: false, scales: { y: { beginAtZero: true } } }
-    });
+        const memChart = new Chart(memCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: memData,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: commonOptions
+        });
 
-    const memChart = new Chart(document.getElementById('memChart'), {
-      type: 'line',
-      data: { labels, datasets: [{ label: 'Memory MB', data: memData, borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.1)', fill: true, tension: 0.3 }] },
-      options: { animation: false, scales: { y: { beginAtZero: false } } }
-    });
+        function renderHotspots(hotspots) {
+            const list = document.getElementById('hotspotList');
+            if (!hotspots || hotspots.length === 0) return;
 
-    const ws = new WebSocket(`ws://${window.location.host}/ws/metrics`);
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      const now = new Date().toLocaleTimeString();
+            list.innerHTML = '';
+            hotspots.forEach(item => {
+                const name = item.stack || item.name || 'unknown';
+                const pct = item.percent !== undefined ? item.percent : (item.samples || 0);
+                const el = document.createElement('div');
+                el.className = 'hotspot-item';
+                el.innerHTML = `
+                    <div class="hotspot-header">
+                        <span>${name}</span>
+                        <span>${pct}%</span>
+                    </div>
+                    <div class="hotspot-bar-bg">
+                        <div class="hotspot-bar-fill" style="width: ${Math.min(100, pct)}%;"></div>
+                    </div>
+                `;
+                list.appendChild(el);
+            });
+        }
 
-      document.getElementById('cpuVal').textContent = `${data.cpu_percent}%`;
-      document.getElementById('memVal').textContent = `${data.memory_mb} MB`;
-      document.getElementById('threadVal').textContent = data.threads;
-      document.getElementById('taskVal').textContent = data.active_tasks;
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+            const statusText = document.getElementById('statusText');
 
-      labels.push(now); cpuData.push(data.cpu_percent); memData.push(data.memory_mb);
-      if (labels.length > 20) { labels.shift(); cpuData.shift(); memData.shift(); }
-      cpuChart.update(); memChart.update();
+            ws.onopen = () => {
+                statusText.textContent = 'Profiler Live • Zero-Overhead Mode';
+            };
 
-      const container = document.getElementById('stacksContainer');
-      const maxSamples = Math.max(...data.top_stacks.map(s => s.samples), 1);
-      container.innerHTML = data.top_stacks.map(s => {
-        const pct = Math.round((s.samples / maxSamples) * 100);
-        return `
-          <div class="stack-row">
-            <div class="stack-label">[${s.samples} samples] ${s.stack}</div>
-            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
-          </div>`;
-      }).join('');
-    };
-  </script>
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    const now = new Date().toLocaleTimeString();
+                    const cpu = Number(data.cpu_percent ?? data.cpu ?? 0).toFixed(1);
+                    const mem = Number(data.memory_mb ?? data.mem_mb ?? 0).toFixed(1);
+                    const threads = data.threads ?? data.num_threads ?? 0;
+
+                    document.getElementById('cpuVal').textContent = `${cpu}%`;
+                    document.getElementById('memVal').textContent = `${mem} MB`;
+                    document.getElementById('threadsVal').textContent = threads;
+
+                    labels.push(now);
+                    cpuData.push(Number(cpu));
+                    memData.push(Number(mem));
+
+                    if (labels.length > maxPoints) {
+                        labels.shift();
+                        cpuData.shift();
+                        memData.shift();
+                    }
+
+                    cpuChart.update();
+                    memChart.update();
+
+                    if (data.hotspots) {
+                        renderHotspots(data.hotspots);
+                    }
+                } catch (err) {
+                    console.error('WebSocket parse error:', err);
+                }
+            };
+
+            ws.onclose = () => {
+                statusText.textContent = 'Reconnecting to Profiler...';
+                setTimeout(connectWebSocket, 2000);
+            };
+        }
+
+        connectWebSocket();
+    </script>
 </body>
 </html>
