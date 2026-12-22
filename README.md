@@ -1,10 +1,10 @@
 # ⚡ TachyonPulse: Zero-Overhead Production Async & Thread Profiler
 
-TachyonPulse is a lightweight, external statistical sampler and live APM dashboard designed for mixed `asyncio` + multi-threaded Python services (like FastAPI). It attaches to live Process IDs (PIDs) without code modifications or service restarts, pinpoints event-loop blockers, detects performance regressions across commits, and streams real-time metrics and folded stack hotspots over WebSockets.
+TachyonPulse is a lightweight, external statistical sampler and live APM dashboard designed for mixed `asyncio` + multi-threaded Python services (like FastAPI). It attaches to live Process IDs (PIDs) without code modifications or service restarts, pinpoints event-loop blockers, detects performance regressions across commits, streams real-time metrics and folded stack hotspots over WebSockets, and ships with automated CI/CD and Docker support.
 
 ---
 
-## 🚀 Features Implemented 
+## 🚀 Features Implemented (Week 1 – Week 4)
 
 - **External PID Attachment (`profiler/sampler.py`, `profiler/cli.py`):** Attaches to running Python PIDs and tracks CPU overhead, memory RSS, and active threads.
 - **Target Workload Simulator (`target_app/app.py`):** A FastAPI + `asyncio` app with deliberate CPU spikes, memory leaks, and event-loop blockers for benchmarking.
@@ -15,6 +15,8 @@ TachyonPulse is a lightweight, external statistical sampler and live APM dashboa
 - **Live Regression Alerts:** Built-in dashboard UI panel powered by `DifferentialAnalyzer` highlighting performance regressions and improvements in real time.
 - **CI/CD Ready Diff CLI (`profiler/cli.py`):** Compares JSON snapshots from the terminal with `--min-delta`, `--format json`, and `--fail-on-regression` exit codes (`code 2` on regression).
 - **Unit Test Suite (`tests/test_diff_engine.py`):** Automated `pytest` tests verifying snapshot parsing, delta sorting, threshold filtering, and report formatting.
+- **GitHub Actions CI/CD (`.github/workflows/perf-check.yml`):** Automatically runs unit tests and differential profiling checks on every push and pull request to `main`.
+- **Docker Containerization (`Dockerfile`, `docker-compose.yml`, `.dockerignore`):** One-command containerized setup for running both the live APM dashboard and the target FastAPI app together.
 
 ---
 
@@ -54,9 +56,22 @@ Compare two JSON profiling snapshots (`samples/commit_a.json` vs `samples/commit
 
 ---
 
+## 🐳 Run with Docker
+
+Make sure Docker Desktop is installed and running, then execute:
+
+`docker compose up --build`
+
+- **Live APM Dashboard:** `http://127.0.0.1:8050`
+- **Target Workload App:** `http://127.0.0.1:8000`
+
+---
+
 ## 🗂️ Project Structure
 ```text
 tachyon-pulse-profiler/
+├── .github/workflows/
+│   └── perf-check.yml             # GitHub Actions CI for pytest & diff check
 ├── target_app/app.py              # Chaos FastAPI workload simulator
 ├── profiler/
 │   ├── sampler.py                 # External PID sampler engine
@@ -73,4 +88,7 @@ tachyon-pulse-profiler/
 ├── tests/
 │   └── test_diff_engine.py        # Unit tests for DifferentialAnalyzer
 ├── benchmark_audit.py             # Overhead (<2%) & 50ms blocker audit suite
+├── Dockerfile                     # Container image definition
+├── docker-compose.yml             # Multi-service setup (dashboard + target app)
+├── .dockerignore                  # Excludes venv, cache & git files from image
 └── requirements.txt               # Project dependencies
