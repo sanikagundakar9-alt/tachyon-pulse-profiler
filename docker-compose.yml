@@ -1,0 +1,20 @@
+services:
+  dashboard:
+    build: .
+    container_name: tachyonpulse-dashboard
+    ports:
+      - "8050:8050"
+    command: uvicorn dashboard.server:app --host 0.0.0.0 --port 8050 --reload
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+  target-app:
+    build: .
+    container_name: tachyonpulse-target
+    ports:
+      - "8000:8000"
+    command: uvicorn target_app.app:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - .:/app
+    restart: unless-stopped
