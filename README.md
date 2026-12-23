@@ -1,6 +1,9 @@
 # ⚡ TachyonPulse: Zero-Overhead Production Async & Thread Profiler
 
-TachyonPulse is a lightweight, external statistical sampler and live APM dashboard designed for mixed `asyncio` + multi-threaded Python services (like FastAPI). It attaches to live Process IDs (PIDs) without code modifications or service restarts, pinpoints event-loop blockers, detects performance regressions across commits, streams real-time metrics and folded stack hotspots over WebSockets, and ships with automated CI/CD and Docker support.
+![CI](https://github.com/sanikagundakar9-alt/tachyon-pulse-profiler/actions/workflows/perf-check.yml/badge.svg)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sanikagundakar9-alt_tachyon-pulse-profiler&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sanikagundakar9-alt_tachyon-pulse-profiler)
+
+TachyonPulse is a lightweight, external statistical sampler and live APM dashboard designed for mixed `asyncio` + multi-threaded Python services (like FastAPI). It attaches to live Process IDs (PIDs) without code modifications or service restarts, pinpoints event-loop blockers, detects performance regressions across commits, streams real-time metrics and folded stack hotspots over WebSockets, and ships with automated CI/CD, SonarCloud code quality checks, and Docker support.
 
 ---
 
@@ -14,9 +17,10 @@ TachyonPulse is a lightweight, external statistical sampler and live APM dashboa
 - **Differential Regression Engine (`profiler/diff_engine.py`):** Compares Baseline (`Commit A`) vs Current (`Commit B`) folded-stack snapshots (supporting both dict and tuple formats) to automatically detect `REGRESSION` and `IMPROVEMENT` deltas.
 - **Live Regression Alerts:** Built-in dashboard UI panel powered by `DifferentialAnalyzer` highlighting performance regressions and improvements in real time.
 - **CI/CD Ready Diff CLI (`profiler/cli.py`):** Compares JSON snapshots from the terminal with `--min-delta`, `--format json`, and `--fail-on-regression` exit codes (`code 2` on regression).
-- **Unit Test Suite (`tests/test_diff_engine.py`):** Automated `pytest` tests verifying snapshot parsing, delta sorting, threshold filtering, and report formatting.
-- **GitHub Actions CI/CD (`.github/workflows/perf-check.yml`):** Automatically runs unit tests and differential profiling checks on every push and pull request to `main`.
-- **Docker Containerization (`Dockerfile`, `docker-compose.yml`, `.dockerignore`):** One-command containerized setup for running both the live APM dashboard and the target FastAPI app together.
+- **Unit Test Suite (`tests/test_diff_engine.py`, `tests/test_cli.py`, `pytest.ini`):** Automated, warning-free `pytest` suite verifying snapshot parsing, delta sorting, threshold filtering, report formatting, and CLI diff commands with configured `asyncio` loop scope.
+- **GitHub Actions CI/CD (`.github/workflows/perf-check.yml`):** Automatically installs locked dependencies (`--only-binary :all:`), runs unit tests, and performs differential profiling checks on every push and pull request to `main`.
+- **SonarCloud Code Quality Gate:** Automated static analysis integrated into CI with a passing Quality Gate and resolved reliability/security checks.
+- **Docker Containerization (`Dockerfile`, `docker-compose.yml`, `.dockerignore`):** Secure, non-root containerized setup for running both the live APM dashboard and the target FastAPI app together using explicit file copies and pinned binary-only dependencies.
 
 ---
 
@@ -34,7 +38,7 @@ Verified using `benchmark_audit.py` with zero changes to the target application 
 ## 🛠️ How to Run Locally
 
 ### 1. Install Dependencies
-`pip install -r requirements.txt`
+`pip install --only-binary :all: -r requirements.txt`
 
 ### 2. Start the Live APM Dashboard
 `uvicorn dashboard.server:app --reload --port 8050`
@@ -52,7 +56,8 @@ Compare two JSON profiling snapshots (`samples/commit_a.json` vs `samples/commit
 - **CI/CD mode (exits with code 2 on regression):** `python -m profiler.cli diff samples/commit_a.json samples/commit_b.json --fail-on-regression`
 
 ### 5. Run Unit Tests
-`python -m pytest tests/test_diff_engine.py -v`
+Run the full warning-free test suite (configured via `pytest.ini`):
+`python -m pytest -v`
 
 ---
 
@@ -64,6 +69,8 @@ Make sure Docker Desktop is installed and running, then execute:
 
 - **Live APM Dashboard:** `http://127.0.0.1:8050`
 - **Target Workload App:** `http://127.0.0.1:8000`
+
+*(The `Dockerfile` uses a non-root user (`appuser`), explicit directory copies instead of recursive `COPY . .`, and installs pinned dependencies with `--only-binary :all:`.)*
 
 ---
 
@@ -86,9 +93,11 @@ tachyon-pulse-profiler/
 │   ├── commit_a.json              # Baseline profiling snapshot
 │   └── commit_b.json              # Current profiling snapshot
 ├── tests/
-│   └── test_diff_engine.py        # Unit tests for DifferentialAnalyzer
+│   ├── test_diff_engine.py        # Unit tests for DifferentialAnalyzer
+│   └── test_cli.py                # Unit tests for CLI diff commands
 ├── benchmark_audit.py             # Overhead (<2%) & 50ms blocker audit suite
-├── Dockerfile                     # Container image definition
+├── Dockerfile                     # Secure non-root container image definition
 ├── docker-compose.yml             # Multi-service setup (dashboard + target app)
 ├── .dockerignore                  # Excludes venv, cache & git files from image
-└── requirements.txt               # Project dependencies
+├── pytest.ini                     # Pytest & asyncio fixture loop scope configuration
+└── requirements.txt               # Pinned project dependencies (pip freeze)
