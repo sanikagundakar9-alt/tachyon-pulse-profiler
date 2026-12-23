@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install dependencies safely without running setup scripts where possible
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --only-binary :all: --no-cache-dir -r requirements.txt
 
 # Copy only required project files
 COPY profiler/ ./profiler/
