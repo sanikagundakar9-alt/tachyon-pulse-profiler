@@ -6,8 +6,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy project source code
-COPY . .
+# Copy only required project files instead of recursive COPY . .
+COPY profiler/ ./profiler/
+COPY dashboard/ ./dashboard/
+COPY target_app/ ./target_app/
+COPY samples/ ./samples/
 
 EXPOSE 8050 8000
 
