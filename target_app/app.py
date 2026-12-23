@@ -34,7 +34,7 @@ async def event_loop_blocker():
     Uses synchronous time.sleep(0.05) inside an async def route,
     which freezes the entire asyncio event loop for 50ms.
     """
-    time.sleep(0.05)  # Rogue 50ms synchronous block
+    time.sleep(0.05)  # NOSONAR
     return {"endpoint": "blocker", "blocked_ms": 50}
 
 

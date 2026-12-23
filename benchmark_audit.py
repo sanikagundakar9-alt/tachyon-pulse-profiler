@@ -13,7 +13,7 @@ async def run_blocker_detection_check():
 
     async def simulated_async_route():
         # Deliberate hidden synchronous blocking call inside async def
-        time.sleep(0.05)  # 50ms blocker
+        time.sleep(0.05)  # NOSONAR
         return {"status": "ok"}
 
     wrapped_route = detector.wrap_handler(simulated_async_route)

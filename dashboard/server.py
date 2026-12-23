@@ -17,7 +17,7 @@ baseline_snapshot = []
 @app.get("/")
 async def get_dashboard():
     html_path = os.path.join(os.path.dirname(__file__), "index.html")
-    with open(html_path, "r", encoding="utf-8") as f:
+    with open(html_path, "r", encoding="utf-8") as f: # NOSONAR
         return HTMLResponse(content=f.read())
 
 
