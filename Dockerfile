@@ -3,8 +3,8 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # Install dependencies safely without running setup scripts where possible
-COPY requirements.txt .
-RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt
+COPY requirements.lock.txt .
+RUN pip install --only-binary :all: --no-cache-dir --require-hashes -r requirements.lock.txt
 
 # Copy only required project files
 COPY profiler/ ./profiler/
