@@ -7,13 +7,16 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --card-bg: #1e293b;
-            --border-color: #334155;
+            --bg-dark: #070d1a;
+            --card-bg: rgba(17, 25, 40, 0.72);
+            --card-bg-hover: rgba(24, 34, 54, 0.85);
+            --border-color: rgba(148, 163, 184, 0.16);
+            --border-glow: rgba(56, 189, 248, 0.35);
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --accent-green: #10b981;
             --accent-blue: #38bdf8;
+            --accent-purple: #818cf8;
             --accent-orange: #f97316;
             --accent-red: #ef4444;
         }
@@ -25,15 +28,21 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
             background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.14) 0px, transparent 45%),
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
+                radial-gradient(at 50% 100%, rgba(129, 140, 248, 0.10) 0px, transparent 50%);
+            background-attachment: fixed;
             color: var(--text-main);
-            padding: 24px;
+            padding: 28px 24px;
             line-height: 1.5;
+            min-height: 100vh;
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1240px;
             margin: 0 auto;
         }
 
@@ -43,101 +52,157 @@
             justify-content: space-between;
             align-items: center;
             gap: 16px;
-            margin-bottom: 24px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 26px;
+            padding: 18px 24px;
+            background: var(--card-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
         }
 
         header h1 {
-            font-size: 1.75rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(90deg, #f8fafc, #38bdf8, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         header p {
             color: var(--text-muted);
             font-size: 0.9rem;
+            margin-top: 2px;
         }
 
         /* Live Status Badge */
         .status-badge {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            background: rgba(16, 185, 129, 0.15);
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.12);
             border: 1px solid rgba(16, 185, 129, 0.4);
             border-radius: 9999px;
-            color: var(--accent-green);
+            color: #34d399;
             font-size: 0.85rem;
             font-weight: 600;
-            letter-spacing: 0.03em;
+            letter-spacing: 0.02em;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
         }
 
         .status-dot {
-            width: 8px;
-            height: 8px;
+            width: 9px;
+            height: 9px;
             background-color: var(--accent-green);
             border-radius: 50%;
-            box-shadow: 0 0 8px var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
             animation: pulse-dot 1.8s infinite ease-in-out;
         }
 
         @keyframes pulse-dot {
             0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(1.3); }
+            50% { opacity: 0.45; transform: scale(1.35); }
         }
 
         .metrics-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
+            gap: 18px;
+            margin-bottom: 22px;
         }
 
         .card {
             background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 18px 20px;
+            border-radius: 16px;
+            padding: 20px 22px;
             margin-bottom: 20px;
+            box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .card:hover {
+            border-color: var(--border-glow);
+            background: var(--card-bg-hover);
+            transform: translateY(-2px);
+        }
+
+        .kpi-card {
+            margin-bottom: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--kpi-color, var(--accent-blue));
+            opacity: 0.9;
         }
 
         .card-label {
-            font-size: 0.8rem;
+            font-size: 0.78rem;
+            font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.08em;
             color: var(--text-muted);
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .card-value {
-            font-size: 1.6rem;
-            font-weight: 700;
+            font-size: 1.9rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
             color: var(--text-main);
+        }
+
+        .card-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 6px;
         }
 
         .charts-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 18px;
             margin-bottom: 4px;
         }
 
         .chart-container {
             position: relative;
-            height: 240px;
+            height: 250px;
             width: 100%;
             margin-top: 12px;
         }
 
         .section-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 12px;
+            font-size: 1.08rem;
+            font-weight: 700;
+            margin-bottom: 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            color: #e2e8f0;
+        }
+
+        .pill-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 3px 10px;
+            border-radius: 999px;
         }
 
         .hotspot-list, .diff-list {
@@ -147,10 +212,15 @@
         }
 
         .hotspot-item {
-            background: rgba(15, 23, 42, 0.6);
+            background: rgba(7, 13, 26, 0.55);
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 10px 14px;
+            border-radius: 10px;
+            padding: 12px 14px;
+            transition: border-color 0.2s ease;
+        }
+
+        .hotspot-item:hover {
+            border-color: rgba(249, 115, 22, 0.45);
         }
 
         .hotspot-header {
@@ -158,12 +228,13 @@
             justify-content: space-between;
             font-size: 0.85rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
+            color: #e2e8f0;
         }
 
         .hotspot-bar-bg {
             height: 8px;
-            background: #0f172a;
+            background: rgba(15, 23, 42, 0.9);
             border-radius: 999px;
             overflow: hidden;
         }
@@ -172,7 +243,7 @@
             height: 100%;
             background: linear-gradient(90deg, var(--accent-orange), var(--accent-red));
             border-radius: 999px;
-            transition: width 0.3s ease;
+            transition: width 0.35s ease;
         }
 
         /* Live Regression Alerts Styling */
@@ -182,30 +253,30 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            background: rgba(15, 23, 42, 0.65);
+            background: rgba(7, 13, 26, 0.55);
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 10px 14px;
+            border-radius: 10px;
+            padding: 12px 14px;
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 0.85rem;
         }
 
         .diff-badge {
-            padding: 3px 10px;
+            padding: 4px 10px;
             border-radius: 6px;
             font-size: 0.72rem;
             font-weight: 700;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.05em;
         }
 
         .diff-badge.regression {
-            background: rgba(239, 68, 68, 0.2);
+            background: rgba(239, 68, 68, 0.18);
             color: #f87171;
             border: 1px solid rgba(239, 68, 68, 0.45);
         }
 
         .diff-badge.improvement {
-            background: rgba(16, 185, 129, 0.2);
+            background: rgba(16, 185, 129, 0.18);
             color: #34d399;
             border: 1px solid rgba(16, 185, 129, 0.45);
         }
@@ -218,6 +289,14 @@
 
         .diff-delta {
             font-weight: 700;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 10px;
+            opacity: 0.8;
         }
     </style>
 </head>
@@ -235,33 +314,43 @@
         </header>
 
         <section class="metrics-grid">
-            <div class="card" style="margin-bottom: 0;">
+            <div class="card kpi-card" style="--kpi-color: #38bdf8;">
                 <div class="card-label">CPU Usage</div>
                 <div class="card-value" id="cpuVal">0.0%</div>
+                <div class="card-sub">Live process utilization</div>
             </div>
-            <div class="card" style="margin-bottom: 0;">
+            <div class="card kpi-card" style="--kpi-color: #10b981;">
                 <div class="card-label">Memory (RSS)</div>
                 <div class="card-value" id="memVal">0.0 MB</div>
+                <div class="card-sub">Resident set size</div>
             </div>
-            <div class="card" style="margin-bottom: 0;">
+            <div class="card kpi-card" style="--kpi-color: #f97316;">
                 <div class="card-label">Active Threads</div>
                 <div class="card-value" id="threadsVal">0</div>
+                <div class="card-sub">OS &amp; worker threads</div>
             </div>
-            <div class="card" style="margin-bottom: 0;">
+            <div class="card kpi-card" style="--kpi-color: #818cf8;">
                 <div class="card-label">Profiler Overhead</div>
-                <div class="card-value" style="color: var(--accent-green);">0.00%</div>
+                <div class="card-value" style="color: #34d399;">0.00%</div>
+                <div class="card-sub">Blocker threshold: 20 ms</div>
             </div>
         </section>
 
-        <section class="charts-grid" style="margin-top: 20px;">
+        <section class="charts-grid">
             <div class="card">
-                <div class="section-title">CPU Utilization (%)</div>
+                <div class="section-title">
+                    <span>CPU Utilization (%)</span>
+                    <span class="pill-tag">2s Stream</span>
+                </div>
                 <div class="chart-container">
                     <canvas id="cpuChart"></canvas>
                 </div>
             </div>
             <div class="card">
-                <div class="section-title">Memory RSS (MB)</div>
+                <div class="section-title">
+                    <span>Memory RSS (MB)</span>
+                    <span class="pill-tag" style="color: #34d399; background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.3);">2s Stream</span>
+                </div>
                 <div class="chart-container">
                     <canvas id="memChart"></canvas>
                 </div>
@@ -271,7 +360,7 @@
         <section class="card">
             <div class="section-title">
                 <span>Live Regression Alerts (Baseline vs Current)</span>
-                <span style="font-size: 0.8rem; color: var(--text-muted);">Week 3 Differential Engine</span>
+                <span class="pill-tag">Differential Engine</span>
             </div>
             <div class="diff-list" id="diffList">
                 <div class="diff-item">
@@ -281,7 +370,10 @@
         </section>
 
         <section class="card">
-            <div class="section-title">Top Folded Stack Hotspots (Flamegraph View)</div>
+            <div class="section-title">
+                <span>Top Folded Stack Hotspots (Flamegraph View)</span>
+                <span class="pill-tag" style="color: #fb923c; background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3);">Async-Aware</span>
+            </div>
             <div class="hotspot-list" id="hotspotList">
                 <div class="hotspot-item">
                     <div class="hotspot-header">
@@ -294,6 +386,10 @@
                 </div>
             </div>
         </section>
+
+        <footer>
+            TachyonPulse v1.0.0 • MIT License • Real-Time WebSocket Telemetry
+        </footer>
     </div>
 
     <script>
@@ -305,14 +401,26 @@
         const cpuCtx = document.getElementById('cpuChart').getContext('2d');
         const memCtx = document.getElementById('memChart').getContext('2d');
 
+        const cpuGradient = cpuCtx.createLinearGradient(0, 0, 0, 240);
+        cpuGradient.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        cpuGradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+        const memGradient = memCtx.createLinearGradient(0, 0, 0, 240);
+        memGradient.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+        memGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
         const commonOptions = {
             responsive: true,
             maintainAspectRatio: false,
             animation: false,
             plugins: { legend: { display: false } },
+            elements: {
+                point: { radius: 2, hoverRadius: 5, hitRadius: 10 },
+                line: { borderWidth: 2.5 }
+            },
             scales: {
-                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.1)' } },
-                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.1)' }, beginAtZero: true }
+                x: { ticks: { color: '#94a3b8', maxTicksLimit: 6 }, grid: { color: 'rgba(148, 163, 184, 0.08)' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.08)' }, beginAtZero: true }
             }
         };
 
@@ -323,9 +431,9 @@
                 datasets: [{
                     data: cpuData,
                     borderColor: '#38bdf8',
-                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    backgroundColor: cpuGradient,
                     fill: true,
-                    tension: 0.3
+                    tension: 0.35
                 }]
             },
             options: commonOptions
@@ -338,9 +446,9 @@
                 datasets: [{
                     data: memData,
                     borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                    backgroundColor: memGradient,
                     fill: true,
-                    tension: 0.3
+                    tension: 0.35
                 }]
             },
             options: commonOptions
