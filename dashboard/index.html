@@ -7,11 +7,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
-            --bg-dark: #070d1a;
-            --card-bg: rgba(17, 25, 40, 0.72);
-            --card-bg-hover: rgba(24, 34, 54, 0.85);
+            --bg-dark: #060b16;
+            --card-bg: rgba(15, 23, 42, 0.72);
+            --card-bg-hover: rgba(22, 33, 58, 0.86);
             --border-color: rgba(148, 163, 184, 0.16);
-            --border-glow: rgba(56, 189, 248, 0.35);
+            --border-glow: rgba(56, 189, 248, 0.4);
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --accent-green: #10b981;
@@ -31,18 +31,18 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
             background-color: var(--bg-dark);
             background-image:
-                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.14) 0px, transparent 45%),
-                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
-                radial-gradient(at 50% 100%, rgba(129, 140, 248, 0.10) 0px, transparent 50%);
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.16) 0px, transparent 45%),
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.13) 0px, transparent 45%),
+                radial-gradient(at 50% 100%, rgba(129, 140, 248, 0.12) 0px, transparent 50%);
             background-attachment: fixed;
             color: var(--text-main);
-            padding: 28px 24px;
+            padding: 24px 20px;
             line-height: 1.5;
             min-height: 100vh;
         }
 
         .container {
-            max-width: 1240px;
+            max-width: 1280px;
             margin: 0 auto;
         }
 
@@ -52,14 +52,14 @@
             justify-content: space-between;
             align-items: center;
             gap: 16px;
-            margin-bottom: 26px;
+            margin-bottom: 22px;
             padding: 18px 24px;
             background: var(--card-bg);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid var(--border-color);
             border-radius: 16px;
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
         }
 
         header h1 {
@@ -73,24 +73,70 @@
 
         header p {
             color: var(--text-muted);
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             margin-top: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(30, 41, 59, 0.75);
+            color: var(--text-main);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.14);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+        }
+
+        .btn-paused {
+            background: rgba(249, 115, 22, 0.18);
+            border-color: rgba(249, 115, 22, 0.5);
+            color: #fdba74;
         }
 
         /* Live Status Badge */
         .status-badge {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            padding: 8px 16px;
+            gap: 9px;
+            padding: 8px 14px;
             background: rgba(16, 185, 129, 0.12);
             border: 1px solid rgba(16, 185, 129, 0.4);
             border-radius: 9999px;
             color: #34d399;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 600;
-            letter-spacing: 0.02em;
             box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+        }
+
+        .status-badge.paused {
+            background: rgba(249, 115, 22, 0.12);
+            border-color: rgba(249, 115, 22, 0.45);
+            color: #fb923c;
+            box-shadow: none;
         }
 
         .status-dot {
@@ -102,16 +148,22 @@
             animation: pulse-dot 1.8s infinite ease-in-out;
         }
 
+        .status-badge.paused .status-dot {
+            background-color: var(--accent-orange);
+            box-shadow: none;
+            animation: none;
+        }
+
         @keyframes pulse-dot {
             0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.45; transform: scale(1.35); }
+            50% { opacity: 0.4; transform: scale(1.35); }
         }
 
         .metrics-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 18px;
-            margin-bottom: 22px;
+            gap: 16px;
+            margin-bottom: 20px;
         }
 
         .card {
@@ -120,16 +172,15 @@
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid var(--border-color);
             border-radius: 16px;
-            padding: 20px 22px;
-            margin-bottom: 20px;
+            padding: 18px 20px;
+            margin-bottom: 18px;
             box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
-            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+            transition: border-color 0.2s ease, background 0.2s ease;
         }
 
         .card:hover {
             border-color: var(--border-glow);
             background: var(--card-bg-hover);
-            transform: translateY(-2px);
         }
 
         .kpi-card {
@@ -146,16 +197,15 @@
             right: 0;
             height: 3px;
             background: var(--kpi-color, var(--accent-blue));
-            opacity: 0.9;
         }
 
         .card-label {
-            font-size: 0.78rem;
-            font-weight: 600;
+            font-size: 0.74rem;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.08em;
             color: var(--text-muted);
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
         .card-value {
@@ -166,37 +216,92 @@
         }
 
         .card-sub {
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             color: var(--text-muted);
             margin-top: 6px;
+        }
+
+        .threshold-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .threshold-control input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent-purple);
+            cursor: pointer;
         }
 
         .charts-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-            gap: 18px;
-            margin-bottom: 4px;
+            gap: 16px;
         }
 
         .chart-container {
             position: relative;
-            height: 250px;
+            height: 240px;
             width: 100%;
-            margin-top: 12px;
+            margin-top: 10px;
         }
 
         .section-title {
-            font-size: 1.08rem;
+            font-size: 1.05rem;
             font-weight: 700;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
             color: #e2e8f0;
         }
 
-        .pill-tag {
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-input {
+            background: rgba(6, 11, 22, 0.75);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px 12px;
+            color: var(--text-main);
+            font-size: 0.82rem;
+            outline: none;
+            min-width: 210px;
+            transition: border-color 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .filter-btn {
+            padding: 5px 11px;
             font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.65);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn.active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #7dd3fc;
+        }
+
+        .pill-tag {
+            font-size: 0.72rem;
             font-weight: 600;
             color: #38bdf8;
             background: rgba(56, 189, 248, 0.12);
@@ -208,14 +313,14 @@
         .hotspot-list, .diff-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 9px;
         }
 
         .hotspot-item {
-            background: rgba(7, 13, 26, 0.55);
+            background: rgba(6, 11, 22, 0.58);
             border: 1px solid var(--border-color);
             border-radius: 10px;
-            padding: 12px 14px;
+            padding: 11px 14px;
             transition: border-color 0.2s ease;
         }
 
@@ -226,15 +331,17 @@
         .hotspot-header {
             display: flex;
             justify-content: space-between;
-            font-size: 0.85rem;
+            gap: 10px;
+            font-size: 0.83rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            margin-bottom: 8px;
+            margin-bottom: 7px;
             color: #e2e8f0;
+            word-break: break-all;
         }
 
         .hotspot-bar-bg {
-            height: 8px;
-            background: rgba(15, 23, 42, 0.9);
+            height: 7px;
+            background: rgba(15, 23, 42, 0.95);
             border-radius: 999px;
             overflow: hidden;
         }
@@ -253,18 +360,18 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            background: rgba(7, 13, 26, 0.55);
+            background: rgba(6, 11, 22, 0.58);
             border: 1px solid var(--border-color);
             border-radius: 10px;
-            padding: 12px 14px;
+            padding: 11px 14px;
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.85rem;
+            font-size: 0.83rem;
         }
 
         .diff-badge {
-            padding: 4px 10px;
+            padding: 3px 9px;
             border-radius: 6px;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.05em;
         }
@@ -291,11 +398,39 @@
             font-weight: 700;
         }
 
+        /* Terminal Event Log */
+        .event-log {
+            background: #030712;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .log-line {
+            color: #cbd5e1;
+        }
+
+        .log-time {
+            color: #64748b;
+            margin-right: 6px;
+        }
+
+        .log-ok { color: #34d399; font-weight: 700; }
+        .log-info { color: #38bdf8; font-weight: 700; }
+        .log-warn { color: #fb923c; font-weight: 700; }
+
         footer {
             text-align: center;
             color: var(--text-muted);
-            font-size: 0.8rem;
-            margin-top: 10px;
+            font-size: 0.78rem;
+            margin-top: 8px;
             opacity: 0.8;
         }
     </style>
@@ -307,9 +442,13 @@
                 <h1>⚡ TachyonPulse</h1>
                 <p>Zero-Overhead Production Async &amp; Thread Profiler</p>
             </div>
-            <div class="status-badge" id="statusBadge">
-                <span class="status-dot" id="statusDot"></span>
-                <span id="statusText">Profiler Live • Zero-Overhead Mode</span>
+            <div class="header-controls">
+                <button class="btn" id="pauseBtn" onclick="togglePause()">⏸ Pause Stream</button>
+                <button class="btn btn-primary" onclick="exportSnapshot()">⬇ Export JSON</button>
+                <div class="status-badge" id="statusBadge">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">Profiler Live</span>
+                </div>
             </div>
         </header>
 
@@ -330,9 +469,11 @@
                 <div class="card-sub">OS &amp; worker threads</div>
             </div>
             <div class="card kpi-card" style="--kpi-color: #818cf8;">
-                <div class="card-label">Profiler Overhead</div>
-                <div class="card-value" style="color: #34d399;">0.00%</div>
-                <div class="card-sub">Blocker threshold: 20 ms</div>
+                <div class="card-label">Blocker Threshold</div>
+                <div class="card-value" id="thresholdVal" style="color: #a5b4fc;">20 ms</div>
+                <div class="threshold-control">
+                    <input type="range" id="thresholdSlider" min="5" max="100" value="20" step="5" oninput="updateThreshold(this.value)">
+                </div>
             </div>
         </section>
 
@@ -360,7 +501,11 @@
         <section class="card">
             <div class="section-title">
                 <span>Live Regression Alerts (Baseline vs Current)</span>
-                <span class="pill-tag">Differential Engine</span>
+                <div class="toolbar">
+                    <button class="filter-btn active" onclick="setDiffFilter('ALL', this)">All</button>
+                    <button class="filter-btn" onclick="setDiffFilter('REGRESSION', this)">Regressions</button>
+                    <button class="filter-btn" onclick="setDiffFilter('IMPROVEMENT', this)">Improvements</button>
+                </div>
             </div>
             <div class="diff-list" id="diffList">
                 <div class="diff-item">
@@ -372,7 +517,10 @@
         <section class="card">
             <div class="section-title">
                 <span>Top Folded Stack Hotspots (Flamegraph View)</span>
-                <span class="pill-tag" style="color: #fb923c; background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3);">Async-Aware</span>
+                <div class="toolbar">
+                    <input type="text" class="search-input" id="hotspotSearch" placeholder="Search function or stack..." oninput="renderHotspots(lastHotspots)">
+                    <span class="pill-tag" style="color: #fb923c; background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3);">Async-Aware</span>
+                </div>
             </div>
             <div class="hotspot-list" id="hotspotList">
                 <div class="hotspot-item">
@@ -387,6 +535,14 @@
             </div>
         </section>
 
+        <section class="card">
+            <div class="section-title">
+                <span>Live Anomaly &amp; Event Log</span>
+                <button class="filter-btn" onclick="clearLogs()">Clear Log</button>
+            </div>
+            <div class="event-log" id="eventLog"></div>
+        </section>
+
         <footer>
             TachyonPulse v1.0.0 • MIT License • Real-Time WebSocket Telemetry
         </footer>
@@ -398,15 +554,22 @@
         const cpuData = [];
         const memData = [];
 
+        let isPaused = false;
+        let diffFilter = 'ALL';
+        let blockerThresholdMs = 20;
+        let lastSnapshot = null;
+        let lastHotspots = [];
+        let lastDiffReport = [];
+
         const cpuCtx = document.getElementById('cpuChart').getContext('2d');
         const memCtx = document.getElementById('memChart').getContext('2d');
 
         const cpuGradient = cpuCtx.createLinearGradient(0, 0, 0, 240);
-        cpuGradient.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        cpuGradient.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
         cpuGradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
         const memGradient = memCtx.createLinearGradient(0, 0, 0, 240);
-        memGradient.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+        memGradient.addColorStop(0, 'rgba(16, 185, 129, 0.38)');
         memGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
 
         const commonOptions = {
@@ -426,40 +589,105 @@
 
         const cpuChart = new Chart(cpuCtx, {
             type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: cpuData,
-                    borderColor: '#38bdf8',
-                    backgroundColor: cpuGradient,
-                    fill: true,
-                    tension: 0.35
-                }]
-            },
+            data: { labels, datasets: [{ data: cpuData, borderColor: '#38bdf8', backgroundColor: cpuGradient, fill: true, tension: 0.35 }] },
             options: commonOptions
         });
 
         const memChart = new Chart(memCtx, {
             type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: memData,
-                    borderColor: '#10b981',
-                    backgroundColor: memGradient,
-                    fill: true,
-                    tension: 0.35
-                }]
-            },
+            data: { labels, datasets: [{ data: memData, borderColor: '#10b981', backgroundColor: memGradient, fill: true, tension: 0.35 }] },
             options: commonOptions
         });
 
+        function addLog(level, message) {
+            const logBox = document.getElementById('eventLog');
+            const time = new Date().toLocaleTimeString();
+            const cls = level === 'WARN' ? 'log-warn' : (level === 'OK' ? 'log-ok' : 'log-info');
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.innerHTML = `<span class="log-time">[${time}]</span><span class="${cls}">[${level}]</span> ${message}`;
+            logBox.appendChild(line);
+            logBox.scrollTop = logBox.scrollHeight;
+            while (logBox.children.length > 60) {
+                logBox.removeChild(logBox.firstChild);
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('eventLog').innerHTML = '';
+            addLog('INFO', 'Event log cleared.');
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            const btn = document.getElementById('pauseBtn');
+            const badge = document.getElementById('statusBadge');
+            const statusText = document.getElementById('statusText');
+
+            if (isPaused) {
+                btn.textContent = '▶ Resume Stream';
+                btn.classList.add('btn-paused');
+                badge.classList.add('paused');
+                statusText.textContent = 'Stream Paused';
+                addLog('WARN', 'Live telemetry stream paused by user.');
+            } else {
+                btn.textContent = '⏸ Pause Stream';
+                btn.classList.remove('btn-paused');
+                badge.classList.remove('paused');
+                statusText.textContent = 'Profiler Live';
+                addLog('OK', 'Live telemetry stream resumed.');
+            }
+        }
+
+        function updateThreshold(val) {
+            blockerThresholdMs = Number(val);
+            document.getElementById('thresholdVal').textContent = `${blockerThresholdMs} ms`;
+            addLog('INFO', `Blocker alert threshold updated to ${blockerThresholdMs} ms.`);
+        }
+
+        function setDiffFilter(filter, btnEl) {
+            diffFilter = filter;
+            document.querySelectorAll('.toolbar .filter-btn').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+            renderDiffReport(lastDiffReport);
+        }
+
+        function exportSnapshot() {
+            const payload = lastSnapshot || {
+                exported_at: new Date().toISOString(),
+                blocker_threshold_ms: blockerThresholdMs,
+                cpu_history: cpuData,
+                memory_history_mb: memData,
+                top_stacks: lastHotspots,
+                diff_report: lastDiffReport
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tachyonpulse_snapshot_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            addLog('OK', 'Exported current telemetry snapshot as JSON.');
+        }
+
         function renderHotspots(hotspots) {
             const list = document.getElementById('hotspotList');
+            const query = (document.getElementById('hotspotSearch').value || '').toLowerCase().trim();
             if (!hotspots || hotspots.length === 0) return;
 
+            const filtered = hotspots.filter(item => {
+                const name = Array.isArray(item) ? item[0] : (item.stack || item.name || String(item));
+                return name.toLowerCase().includes(query);
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="hotspot-item"><div class="hotspot-header"><span>No stacks match "${query}"</span><span>0</span></div></div>`;
+                return;
+            }
+
             list.innerHTML = '';
-            hotspots.forEach(item => {
+            filtered.forEach(item => {
                 const name = Array.isArray(item) ? item[0] : (item.stack || item.name || String(item));
                 const val = Array.isArray(item) ? item[1] : (item.samples ?? item.percent ?? 0);
                 const el = document.createElement('div');
@@ -479,16 +707,18 @@
 
         function renderDiffReport(diffReport) {
             const list = document.getElementById('diffList');
-            if (!diffReport || diffReport.length === 0) {
+            const filtered = (diffReport || []).filter(item => diffFilter === 'ALL' || item.status === diffFilter);
+
+            if (filtered.length === 0) {
                 list.innerHTML = `
                     <div class="diff-item">
-                        <span class="diff-stack" style="color: var(--text-muted);">No regressions detected compared to baseline snapshot.</span>
+                        <span class="diff-stack" style="color: var(--text-muted);">No matching ${diffFilter === 'ALL' ? 'alerts' : diffFilter.toLowerCase() + 's'} in current snapshot.</span>
                     </div>`;
                 return;
             }
 
             list.innerHTML = '';
-            diffReport.forEach(item => {
+            filtered.forEach(item => {
                 const isReg = item.status === 'REGRESSION';
                 const badgeClass = isReg ? 'regression' : 'improvement';
                 const sign = item.delta > 0 ? '+' : '';
@@ -510,12 +740,16 @@
             const statusText = document.getElementById('statusText');
 
             ws.onopen = () => {
-                statusText.textContent = 'Profiler Live • Zero-Overhead Mode';
+                if (!isPaused) statusText.textContent = 'Profiler Live';
+                addLog('OK', 'WebSocket connected to /ws/metrics.');
             };
 
             ws.onmessage = (event) => {
+                if (isPaused) return;
                 try {
                     const data = JSON.parse(event.data);
+                    lastSnapshot = data;
+
                     const now = new Date().toLocaleTimeString();
                     const cpu = Number(data.cpu_percent ?? 0).toFixed(1);
                     const mem = Number(data.memory_mb ?? 0).toFixed(1);
@@ -524,6 +758,10 @@
                     document.getElementById('cpuVal').textContent = `${cpu}%`;
                     document.getElementById('memVal').textContent = `${mem} MB`;
                     document.getElementById('threadsVal').textContent = threads;
+
+                    if (Number(cpu) > 75) {
+                        addLog('WARN', `High CPU spike detected: ${cpu}%`);
+                    }
 
                     labels.push(now);
                     cpuData.push(Number(cpu));
@@ -539,22 +777,26 @@
                     memChart.update();
 
                     if (data.top_stacks) {
-                        renderHotspots(data.top_stacks);
+                        lastHotspots = data.top_stacks;
+                        renderHotspots(lastHotspots);
                     }
                     if (data.diff_report) {
-                        renderDiffReport(data.diff_report);
+                        lastDiffReport = data.diff_report;
+                        renderDiffReport(lastDiffReport);
                     }
                 } catch (err) {
-                    console.error('WebSocket parse error:', err);
+                    addLog('WARN', 'WebSocket parse error.');
                 }
             };
 
             ws.onclose = () => {
-                statusText.textContent = 'Reconnecting to Profiler...';
+                if (!isPaused) statusText.textContent = 'Reconnecting...';
+                addLog('WARN', 'WebSocket disconnected. Retrying in 2s...');
                 setTimeout(connectWebSocket, 2000);
             };
         }
 
+        addLog('INFO', 'Initializing TachyonPulse Live APM Dashboard...');
         connectWebSocket();
     </script>
 </body>
