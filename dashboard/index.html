@@ -564,6 +564,17 @@
             <div class="event-log" id="eventLog"></div>
         </section>
 
+        <section class="card">
+            <div class="section-title">
+                <span>Webhook Alert Integration (Slack / Discord)</span>
+                <span class="pill-tag" style="color: #a5b4fc; background: rgba(129,140,248,0.12); border-color: rgba(129,140,248,0.3);">Real-Time</span>
+            </div>
+            <div class="toolbar">
+                <input type="url" class="search-input" id="webhookUrl" style="flex: 1; min-width: 260px;" placeholder="Paste Slack or Discord Webhook URL...">
+                <button class="btn btn-purple" onclick="sendTestAlert()">🔔 Send Test Alert</button>
+            </div>
+        </section>
+
         <footer>
             TachyonPulse v1.0.0 • MIT License • Real-Time WebSocket Telemetry
         </footer>
@@ -684,7 +695,6 @@
             renderDiffReport(lastDiffReport);
         }
 
-        /* STEP 1: LocalStorage Baseline Save & Compare */
         function saveBaseline() {
             const baseline = {
                 saved_at: new Date().toISOString(),
@@ -732,7 +742,6 @@
             addLog('INFO', `Compared current session against baseline saved at ${new Date(base.saved_at).toLocaleTimeString()}.`);
         }
 
-        /* STEP 2: Interactive Flamegraph */
         function showTooltip(e, text) {
             const tip = document.getElementById('flameTooltip');
             tip.style.display = 'block';
@@ -775,7 +784,6 @@
 
             wrap.innerHTML = '';
 
-            // Root bar
             const rootRow = document.createElement('div');
             rootRow.className = 'flame-row';
             const rootBlock = document.createElement('div');
@@ -862,7 +870,6 @@
             addLog('OK', 'Exported telemetry snapshot as JSON.');
         }
 
-        /* STEP 3: One-Click HTML Performance Report Export */
         function exportHTMLReport() {
             const reportTime = new Date().toLocaleString();
             const cpu = document.getElementById('cpuVal').textContent;
@@ -916,6 +923,33 @@
             a.click();
             URL.revokeObjectURL(url);
             addLog('OK', 'Exported shareable HTML performance report.');
+        }
+
+        async function sendTestAlert() {
+            const url = (document.getElementById('webhookUrl').value || '').trim();
+            if (!url) {
+                addLog('WARN', 'Please paste a Slack or Discord webhook URL first.');
+                return;
+            }
+            addLog('INFO', 'Sending test alert to webhook...');
+            try {
+                const res = await fetch('/api/test-alert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        webhook_url: url,
+                        message: `⚡ TachyonPulse Alert: Threshold is ${blockerThresholdMs} ms (CPU: ${document.getElementById('cpuVal').textContent}, RAM: ${document.getElementById('memVal').textContent})`
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    addLog('OK', 'Webhook test alert delivered successfully!');
+                } else {
+                    addLog('WARN', `Webhook failed: ${data.error || 'Unknown error'}`);
+                }
+            } catch (err) {
+                addLog('WARN', 'Network error while calling /api/test-alert.');
+            }
         }
 
         function connectWebSocket() {

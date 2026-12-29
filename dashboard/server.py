@@ -1,9 +1,11 @@
 import asyncio
 import json
 import os
+import urllib.request
 import psutil
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
 from profiler.stack_walker import AsyncStackWalker
 from profiler.diff_engine import DifferentialAnalyzer
 
@@ -14,10 +16,15 @@ walker = AsyncStackWalker()
 baseline_snapshot = []
 
 
+class WebhookAlertRequest(BaseModel):
+    webhook_url: str
+    message: str = "⚠️ TachyonPulse Test Alert: Event-loop blocker exceeded threshold!"
+
+
 @app.get("/")
 async def get_dashboard():
     html_path = os.path.join(os.path.dirname(__file__), "index.html")
-    with open(html_path, "r", encoding="utf-8") as f: # NOSONAR
+    with open(html_path, "r", encoding="utf-8") as f:  # NOSONAR
         return HTMLResponse(content=f.read())
 
 
@@ -29,6 +36,31 @@ async def get_latest_diff():
         return {"message": "Baseline not captured yet.", "diff": []}
     diff_results = DifferentialAnalyzer.compare(baseline_snapshot, current_stacks)
     return {"diff": diff_results}
+
+
+@app.post("/api/test-alert")
+async def send_test_alert(payload: WebhookAlertRequest):
+    """Send a test alert to a Slack or Discord webhook URL."""
+    url = payload.webhook_url.strip()
+    if not url.startswith(("https://hooks.slack.com/", "https://discord.com/api/webhooks/")):
+        return {"ok": False, "error": "Invalid Slack or Discord webhook URL."}
+
+    # Slack uses "text", Discord uses "content"
+    body = json.dumps(
+        {"content": payload.message} if "discord.com" in url else {"text": payload.message}
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json", "User-Agent": "TachyonPulse/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:  # NOSONAR
+            return {"ok": resp.status in (200, 204), "status": resp.status}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 @app.websocket("/ws/metrics")
