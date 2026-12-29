@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import urllib.request
+from urllib.parse import urlparse
 import psutil
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
@@ -14,6 +15,12 @@ walker = AsyncStackWalker()
 
 # Keep the first snapshot as Baseline (Commit A) for live regression diffing
 baseline_snapshot = []
+
+ALLOWED_WEBHOOK_HOSTS = {
+    "hooks.slack.com",
+    "discord.com",
+    "discordapp.com",
+}
 
 
 class WebhookAlertRequest(BaseModel):
@@ -41,17 +48,31 @@ async def get_latest_diff():
 @app.post("/api/test-alert")
 async def send_test_alert(payload: WebhookAlertRequest):
     """Send a test alert to a Slack or Discord webhook URL."""
-    url = payload.webhook_url.strip()
-    if not url.startswith(("https://hooks.slack.com/", "https://discord.com/api/webhooks/")):
+    raw_url = payload.webhook_url.strip()
+    parsed = urlparse(raw_url)
+
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in ALLOWED_WEBHOOK_HOSTS
+        or parsed.username
+        or parsed.password
+    ):
         return {"ok": False, "error": "Invalid Slack or Discord webhook URL."}
 
     # Slack uses "text", Discord uses "content"
+    is_discord = parsed.hostname in {"discord.com", "discordapp.com"}
+    safe_path = parsed.path
+    if is_discord and not safe_path.startswith("/api/webhooks/"):
+        return {"ok": False, "error": "Invalid Discord webhook path."}
+
     body = json.dumps(
-        {"content": payload.message} if "discord.com" in url else {"text": payload.message}
+        {"content": payload.message} if is_discord else {"text": payload.message}
     ).encode("utf-8")
 
+    # Reconstruct URL strictly from validated components
+    safe_url = f"https://{parsed.hostname}{safe_path}"
     req = urllib.request.Request(
-        url,
+        safe_url,
         data=body,
         headers={"Content-Type": "application/json", "User-Agent": "TachyonPulse/1.0"},
         method="POST",

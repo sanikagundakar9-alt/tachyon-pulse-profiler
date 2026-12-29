@@ -500,7 +500,7 @@
                 <div class="card-label">Blocker Threshold</div>
                 <div class="card-value" id="thresholdVal" style="color: #a5b4fc;">20 ms</div>
                 <div class="threshold-control">
-                    <input type="range" id="thresholdSlider" min="5" max="100" value="20" step="5" oninput="updateThreshold(this.value)">
+                    <input type="range" id="thresholdSlider" aria-label="Blocker threshold in milliseconds" min="5" max="100" value="20" step="5" oninput="updateThreshold(this.value)">
                 </div>
             </div>
         </section>
@@ -530,7 +530,7 @@
             <div class="section-title">
                 <span>Interactive Flamegraph (Click to Zoom, Hover for Details)</span>
                 <div class="toolbar">
-                    <input type="text" class="search-input" id="hotspotSearch" placeholder="Search function or stack..." oninput="renderFlamegraph(lastHotspots)">
+                    <input type="text" class="search-input" id="hotspotSearch" aria-label="Search function or stack" placeholder="Search function or stack..." oninput="renderFlamegraph(lastHotspots)">
                     <button class="filter-btn" id="resetZoomBtn" onclick="resetFlameZoom()" style="display:none;">Reset Zoom</button>
                     <span class="pill-tag" style="color: #fb923c; background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3);">Async-Aware</span>
                 </div>
@@ -570,7 +570,7 @@
                 <span class="pill-tag" style="color: #a5b4fc; background: rgba(129,140,248,0.12); border-color: rgba(129,140,248,0.3);">Real-Time</span>
             </div>
             <div class="toolbar">
-                <input type="url" class="search-input" id="webhookUrl" style="flex: 1; min-width: 260px;" placeholder="Paste Slack or Discord Webhook URL...">
+                <input type="url" class="search-input" id="webhookUrl" aria-label="Slack or Discord Webhook URL" style="flex: 1; min-width: 260px;" placeholder="Paste Slack or Discord Webhook URL...">
                 <button class="btn btn-purple" onclick="sendTestAlert()">🔔 Send Test Alert</button>
             </div>
         </section>
