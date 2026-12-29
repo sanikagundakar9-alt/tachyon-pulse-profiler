@@ -81,19 +81,19 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
 
         .btn {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 8px 14px;
+            padding: 8px 13px;
             border-radius: 10px;
             border: 1px solid var(--border-color);
             background: rgba(30, 41, 59, 0.75);
             color: var(--text-main);
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -111,13 +111,24 @@
             color: #7dd3fc;
         }
 
+        .btn-success {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #6ee7b7;
+        }
+
+        .btn-purple {
+            background: rgba(129, 140, 248, 0.14);
+            border-color: rgba(129, 140, 248, 0.45);
+            color: #c7d2fe;
+        }
+
         .btn-paused {
             background: rgba(249, 115, 22, 0.18);
             border-color: rgba(249, 115, 22, 0.5);
             color: #fdba74;
         }
 
-        /* Live Status Badge */
         .status-badge {
             display: inline-flex;
             align-items: center;
@@ -127,7 +138,7 @@
             border: 1px solid rgba(16, 185, 129, 0.4);
             border-radius: 9999px;
             color: #34d399;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 600;
             box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
         }
@@ -310,50 +321,69 @@
             border-radius: 999px;
         }
 
-        .hotspot-list, .diff-list {
+        /* Interactive Flamegraph */
+        .flamegraph-wrap {
+            position: relative;
+            background: rgba(3, 7, 18, 0.85);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            min-height: 150px;
+            overflow-x: auto;
+        }
+
+        .flame-row {
+            display: flex;
+            width: 100%;
+            gap: 2px;
+            margin-bottom: 3px;
+        }
+
+        .flame-block {
+            height: 26px;
+            line-height: 26px;
+            padding: 0 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #0b1120;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: filter 0.15s ease, transform 0.1s ease;
+        }
+
+        .flame-block:hover {
+            filter: brightness(1.18);
+            outline: 1px solid #f8fafc;
+        }
+
+        .flame-tooltip {
+            position: fixed;
+            pointer-events: none;
+            background: rgba(2, 6, 23, 0.95);
+            border: 1px solid var(--accent-blue);
+            color: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            display: none;
+            max-width: 360px;
+            word-break: break-all;
+        }
+
+        /* Diff & Hotspot Lists */
+        .diff-list {
             display: flex;
             flex-direction: column;
             gap: 9px;
         }
 
-        .hotspot-item {
-            background: rgba(6, 11, 22, 0.58);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 11px 14px;
-            transition: border-color 0.2s ease;
-        }
-
-        .hotspot-item:hover {
-            border-color: rgba(249, 115, 22, 0.45);
-        }
-
-        .hotspot-header {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 0.83rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            margin-bottom: 7px;
-            color: #e2e8f0;
-            word-break: break-all;
-        }
-
-        .hotspot-bar-bg {
-            height: 7px;
-            background: rgba(15, 23, 42, 0.95);
-            border-radius: 999px;
-            overflow: hidden;
-        }
-
-        .hotspot-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--accent-orange), var(--accent-red));
-            border-radius: 999px;
-            transition: width 0.35s ease;
-        }
-
-        /* Live Regression Alerts Styling */
         .diff-item {
             display: flex;
             flex-wrap: wrap;
@@ -413,15 +443,8 @@
             gap: 4px;
         }
 
-        .log-line {
-            color: #cbd5e1;
-        }
-
-        .log-time {
-            color: #64748b;
-            margin-right: 6px;
-        }
-
+        .log-line { color: #cbd5e1; }
+        .log-time { color: #64748b; margin-right: 6px; }
         .log-ok { color: #34d399; font-weight: 700; }
         .log-info { color: #38bdf8; font-weight: 700; }
         .log-warn { color: #fb923c; font-weight: 700; }
@@ -436,6 +459,8 @@
     </style>
 </head>
 <body>
+    <div class="flame-tooltip" id="flameTooltip"></div>
+
     <div class="container">
         <header>
             <div>
@@ -443,11 +468,14 @@
                 <p>Zero-Overhead Production Async &amp; Thread Profiler</p>
             </div>
             <div class="header-controls">
-                <button class="btn" id="pauseBtn" onclick="togglePause()">⏸ Pause Stream</button>
-                <button class="btn btn-primary" onclick="exportSnapshot()">⬇ Export JSON</button>
+                <button class="btn" id="pauseBtn" onclick="togglePause()">⏸ Pause</button>
+                <button class="btn btn-success" onclick="saveBaseline()">📌 Save Baseline</button>
+                <button class="btn btn-purple" onclick="compareWithBaseline()">⚖ Compare</button>
+                <button class="btn btn-primary" onclick="exportSnapshot()">⬇ JSON</button>
+                <button class="btn btn-primary" onclick="exportHTMLReport()">📄 HTML Report</button>
                 <div class="status-badge" id="statusBadge">
                     <span class="status-dot" id="statusDot"></span>
-                    <span id="statusText">Profiler Live</span>
+                    <span id="statusText">Live</span>
                 </div>
             </div>
         </header>
@@ -500,6 +528,20 @@
 
         <section class="card">
             <div class="section-title">
+                <span>Interactive Flamegraph (Click to Zoom, Hover for Details)</span>
+                <div class="toolbar">
+                    <input type="text" class="search-input" id="hotspotSearch" placeholder="Search function or stack..." oninput="renderFlamegraph(lastHotspots)">
+                    <button class="filter-btn" id="resetZoomBtn" onclick="resetFlameZoom()" style="display:none;">Reset Zoom</button>
+                    <span class="pill-tag" style="color: #fb923c; background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3);">Async-Aware</span>
+                </div>
+            </div>
+            <div class="flamegraph-wrap" id="flamegraphWrap">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">Waiting for live WebSocket stack samples...</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="section-title">
                 <span>Live Regression Alerts (Baseline vs Current)</span>
                 <div class="toolbar">
                     <button class="filter-btn active" onclick="setDiffFilter('ALL', this)">All</button>
@@ -509,28 +551,7 @@
             </div>
             <div class="diff-list" id="diffList">
                 <div class="diff-item">
-                    <span class="diff-stack" style="color: var(--text-muted);">No significant regressions detected yet. Streaming baseline comparisons...</span>
-                </div>
-            </div>
-        </section>
-
-        <section class="card">
-            <div class="section-title">
-                <span>Top Folded Stack Hotspots (Flamegraph View)</span>
-                <div class="toolbar">
-                    <input type="text" class="search-input" id="hotspotSearch" placeholder="Search function or stack..." oninput="renderHotspots(lastHotspots)">
-                    <span class="pill-tag" style="color: #fb923c; background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3);">Async-Aware</span>
-                </div>
-            </div>
-            <div class="hotspot-list" id="hotspotList">
-                <div class="hotspot-item">
-                    <div class="hotspot-header">
-                        <span>Waiting for live WebSocket samples...</span>
-                        <span>0%</span>
-                    </div>
-                    <div class="hotspot-bar-bg">
-                        <div class="hotspot-bar-fill" style="width: 0%;"></div>
-                    </div>
+                    <span class="diff-stack" style="color: var(--text-muted);">Click "Save Baseline" then "Compare" to run an in-browser session diff, or wait for server diff reports...</span>
                 </div>
             </div>
         </section>
@@ -560,6 +581,15 @@
         let lastSnapshot = null;
         let lastHotspots = [];
         let lastDiffReport = [];
+        let flameZoomFilter = '';
+
+        const flameColors = [
+            'linear-gradient(90deg, #f59e0b, #f97316)',
+            'linear-gradient(90deg, #fb923c, #ef4444)',
+            'linear-gradient(90deg, #fbbf24, #fb923c)',
+            'linear-gradient(90deg, #f87171, #dc2626)',
+            'linear-gradient(90deg, #facc15, #f59e0b)'
+        ];
 
         const cpuCtx = document.getElementById('cpuChart').getContext('2d');
         const memCtx = document.getElementById('memChart').getContext('2d');
@@ -625,16 +655,16 @@
             const statusText = document.getElementById('statusText');
 
             if (isPaused) {
-                btn.textContent = '▶ Resume Stream';
+                btn.textContent = '▶ Resume';
                 btn.classList.add('btn-paused');
                 badge.classList.add('paused');
-                statusText.textContent = 'Stream Paused';
-                addLog('WARN', 'Live telemetry stream paused by user.');
+                statusText.textContent = 'Paused';
+                addLog('WARN', 'Live telemetry stream paused.');
             } else {
-                btn.textContent = '⏸ Pause Stream';
+                btn.textContent = '⏸ Pause';
                 btn.classList.remove('btn-paused');
                 badge.classList.remove('paused');
-                statusText.textContent = 'Profiler Live';
+                statusText.textContent = 'Live';
                 addLog('OK', 'Live telemetry stream resumed.');
             }
         }
@@ -642,66 +672,148 @@
         function updateThreshold(val) {
             blockerThresholdMs = Number(val);
             document.getElementById('thresholdVal').textContent = `${blockerThresholdMs} ms`;
-            addLog('INFO', `Blocker alert threshold updated to ${blockerThresholdMs} ms.`);
+            addLog('INFO', `Blocker threshold set to ${blockerThresholdMs} ms.`);
         }
 
         function setDiffFilter(filter, btnEl) {
             diffFilter = filter;
-            document.querySelectorAll('.toolbar .filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.toolbar .filter-btn').forEach(b => {
+                if (b.id !== 'resetZoomBtn') b.classList.remove('active');
+            });
             btnEl.classList.add('active');
             renderDiffReport(lastDiffReport);
         }
 
-        function exportSnapshot() {
-            const payload = lastSnapshot || {
-                exported_at: new Date().toISOString(),
-                blocker_threshold_ms: blockerThresholdMs,
-                cpu_history: cpuData,
-                memory_history_mb: memData,
-                top_stacks: lastHotspots,
-                diff_report: lastDiffReport
+        /* STEP 1: LocalStorage Baseline Save & Compare */
+        function saveBaseline() {
+            const baseline = {
+                saved_at: new Date().toISOString(),
+                cpu_percent: Number(document.getElementById('cpuVal').textContent) || 0,
+                memory_mb: Number(document.getElementById('memVal').textContent.replace(' MB', '')) || 0,
+                threads: Number(document.getElementById('threadsVal').textContent) || 0,
+                top_stacks: lastHotspots
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `tachyonpulse_snapshot_${Date.now()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            addLog('OK', 'Exported current telemetry snapshot as JSON.');
+            localStorage.setItem('tachyonpulse_baseline', JSON.stringify(baseline));
+            addLog('OK', `Baseline saved (CPU: ${baseline.cpu_percent}%, RAM: ${baseline.memory_mb} MB).`);
         }
 
-        function renderHotspots(hotspots) {
-            const list = document.getElementById('hotspotList');
+        function compareWithBaseline() {
+            const raw = localStorage.getItem('tachyonpulse_baseline');
+            if (!raw) {
+                addLog('WARN', 'No baseline found! Click "Save Baseline" first.');
+                return;
+            }
+            const base = JSON.parse(raw);
+            const curCpu = Number(document.getElementById('cpuVal').textContent) || 0;
+            const curMem = Number(document.getElementById('memVal').textContent.replace(' MB', '')) || 0;
+
+            const diffs = [];
+            const cpuDelta = Number((curCpu - base.cpu_percent).toFixed(2));
+            if (cpuDelta !== 0) {
+                diffs.push({
+                    stack: 'System CPU Utilization (%)',
+                    delta: cpuDelta,
+                    pct_change: base.cpu_percent ? Number(((cpuDelta / base.cpu_percent) * 100).toFixed(1)) : 0,
+                    status: cpuDelta > 0 ? 'REGRESSION' : 'IMPROVEMENT'
+                });
+            }
+            const memDelta = Number((curMem - base.memory_mb).toFixed(2));
+            if (memDelta !== 0) {
+                diffs.push({
+                    stack: 'Process Memory RSS (MB)',
+                    delta: memDelta,
+                    pct_change: base.memory_mb ? Number(((memDelta / base.memory_mb) * 100).toFixed(1)) : 0,
+                    status: memDelta > 0 ? 'REGRESSION' : 'IMPROVEMENT'
+                });
+            }
+
+            lastDiffReport = diffs;
+            renderDiffReport(diffs);
+            addLog('INFO', `Compared current session against baseline saved at ${new Date(base.saved_at).toLocaleTimeString()}.`);
+        }
+
+        /* STEP 2: Interactive Flamegraph */
+        function showTooltip(e, text) {
+            const tip = document.getElementById('flameTooltip');
+            tip.style.display = 'block';
+            tip.textContent = text;
+            tip.style.left = `${e.clientX + 14}px`;
+            tip.style.top = `${e.clientY + 14}px`;
+        }
+
+        function hideTooltip() {
+            document.getElementById('flameTooltip').style.display = 'none';
+        }
+
+        function resetFlameZoom() {
+            flameZoomFilter = '';
+            document.getElementById('resetZoomBtn').style.display = 'none';
+            renderFlamegraph(lastHotspots);
+            addLog('INFO', 'Flamegraph zoom reset.');
+        }
+
+        function renderFlamegraph(hotspots) {
+            const wrap = document.getElementById('flamegraphWrap');
             const query = (document.getElementById('hotspotSearch').value || '').toLowerCase().trim();
             if (!hotspots || hotspots.length === 0) return;
 
             const filtered = hotspots.filter(item => {
                 const name = Array.isArray(item) ? item[0] : (item.stack || item.name || String(item));
-                return name.toLowerCase().includes(query);
+                const lower = name.toLowerCase();
+                return (!query || lower.includes(query)) && (!flameZoomFilter || lower.includes(flameZoomFilter));
             });
 
             if (filtered.length === 0) {
-                list.innerHTML = `<div class="hotspot-item"><div class="hotspot-header"><span>No stacks match "${query}"</span><span>0</span></div></div>`;
+                wrap.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No stacks match current filter.</div>`;
                 return;
             }
 
-            list.innerHTML = '';
-            filtered.forEach(item => {
+            const totalSamples = filtered.reduce((acc, item) => {
+                const val = Array.isArray(item) ? Number(item[1]) : Number(item.samples ?? item.percent ?? 1);
+                return acc + (val > 0 ? val : 1);
+            }, 0);
+
+            wrap.innerHTML = '';
+
+            // Root bar
+            const rootRow = document.createElement('div');
+            rootRow.className = 'flame-row';
+            const rootBlock = document.createElement('div');
+            rootBlock.className = 'flame-block';
+            rootBlock.style.width = '100%';
+            rootBlock.style.background = 'linear-gradient(90deg, #38bdf8, #818cf8)';
+            rootBlock.textContent = `all (100.0% • ${totalSamples} samples)`;
+            rootBlock.onclick = () => resetFlameZoom();
+            rootRow.appendChild(rootBlock);
+            wrap.appendChild(rootRow);
+
+            filtered.forEach((item, idx) => {
                 const name = Array.isArray(item) ? item[0] : (item.stack || item.name || String(item));
-                const val = Array.isArray(item) ? item[1] : (item.samples ?? item.percent ?? 0);
-                const el = document.createElement('div');
-                el.className = 'hotspot-item';
-                el.innerHTML = `
-                    <div class="hotspot-header">
-                        <span>${name}</span>
-                        <span>${val}</span>
-                    </div>
-                    <div class="hotspot-bar-bg">
-                        <div class="hotspot-bar-fill" style="width: ${Math.min(100, Number(val) || 10)}%;"></div>
-                    </div>
-                `;
-                list.appendChild(el);
+                const val = Array.isArray(item) ? Number(item[1]) : Number(item.samples ?? item.percent ?? 1);
+                const pct = totalSamples > 0 ? ((val / totalSamples) * 100).toFixed(1) : '0.0';
+                const frames = name.split(';');
+
+                const row = document.createElement('div');
+                row.className = 'flame-row';
+
+                frames.forEach((frame, fIdx) => {
+                    const block = document.createElement('div');
+                    block.className = 'flame-block';
+                    const widthPct = Math.max(12, Math.min(100, Number(pct) / frames.length + 10));
+                    block.style.width = `${widthPct}%`;
+                    block.style.background = flameColors[(idx + fIdx) % flameColors.length];
+                    block.textContent = `${frame} (${pct}%)`;
+                    block.onmousemove = (e) => showTooltip(e, `${frame}\nStack: ${name}\nSamples: ${val} (${pct}%)`);
+                    block.onmouseleave = hideTooltip;
+                    block.onclick = () => {
+                        flameZoomFilter = frame.toLowerCase();
+                        document.getElementById('resetZoomBtn').style.display = 'inline-flex';
+                        renderFlamegraph(lastHotspots);
+                        addLog('INFO', `Zoomed flamegraph into: ${frame}`);
+                    };
+                    row.appendChild(block);
+                });
+                wrap.appendChild(row);
             });
         }
 
@@ -710,10 +822,7 @@
             const filtered = (diffReport || []).filter(item => diffFilter === 'ALL' || item.status === diffFilter);
 
             if (filtered.length === 0) {
-                list.innerHTML = `
-                    <div class="diff-item">
-                        <span class="diff-stack" style="color: var(--text-muted);">No matching ${diffFilter === 'ALL' ? 'alerts' : diffFilter.toLowerCase() + 's'} in current snapshot.</span>
-                    </div>`;
+                list.innerHTML = `<div class="diff-item"><span class="diff-stack" style="color: var(--text-muted);">No matching alerts in current snapshot.</span></div>`;
                 return;
             }
 
@@ -734,13 +843,88 @@
             });
         }
 
+        function exportSnapshot() {
+            const payload = lastSnapshot || {
+                exported_at: new Date().toISOString(),
+                blocker_threshold_ms: blockerThresholdMs,
+                cpu_history: cpuData,
+                memory_history_mb: memData,
+                top_stacks: lastHotspots,
+                diff_report: lastDiffReport
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tachyonpulse_snapshot_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            addLog('OK', 'Exported telemetry snapshot as JSON.');
+        }
+
+        /* STEP 3: One-Click HTML Performance Report Export */
+        function exportHTMLReport() {
+            const reportTime = new Date().toLocaleString();
+            const cpu = document.getElementById('cpuVal').textContent;
+            const mem = document.getElementById('memVal').textContent;
+            const threads = document.getElementById('threadsVal').textContent;
+
+            const rows = (lastDiffReport || []).map(item => `
+                <tr>
+                    <td>${item.status}</td>
+                    <td>${item.stack}</td>
+                    <td>${item.delta > 0 ? '+' : ''}${item.delta} (${item.pct_change}%)</td>
+                </tr>
+            `).join('') || '<tr><td colspan="3">No regression alerts recorded.</td></tr>';
+
+            const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>TachyonPulse Performance Report</title>
+    <style>
+        body { font-family: Segoe UI, sans-serif; background: #0f172a; color: #f8fafc; padding: 32px; }
+        h1 { color: #38bdf8; }
+        .kpis { display: flex; gap: 16px; margin: 20px 0; }
+        .kpi { background: #1e293b; padding: 16px 22px; border-radius: 10px; border: 1px solid #334155; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: #1e293b; }
+        th, td { padding: 12px; border: 1px solid #334155; text-align: left; }
+        th { background: #0f172a; color: #38bdf8; }
+    </style>
+</head>
+<body>
+    <h1>⚡ TachyonPulse Performance Report</h1>
+    <p>Generated at: ${reportTime} • Blocker Threshold: ${blockerThresholdMs} ms</p>
+    <div class="kpis">
+        <div class="kpi"><strong>CPU:</strong> ${cpu}</div>
+        <div class="kpi"><strong>Memory RSS:</strong> ${mem}</div>
+        <div class="kpi"><strong>Threads:</strong> ${threads}</div>
+    </div>
+    <h2>Regression Alerts</h2>
+    <table>
+        <thead><tr><th>Status</th><th>Stack / Metric</th><th>Delta</th></tr></thead>
+        <tbody>${rows}</tbody>
+    </table>
+</body>
+</html>`;
+
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tachyonpulse_report_${Date.now()}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+            addLog('OK', 'Exported shareable HTML performance report.');
+        }
+
         function connectWebSocket() {
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             const ws = new WebSocket(`${protocol}//${window.location.host}/ws/metrics`);
             const statusText = document.getElementById('statusText');
 
             ws.onopen = () => {
-                if (!isPaused) statusText.textContent = 'Profiler Live';
+                if (!isPaused) statusText.textContent = 'Live';
                 addLog('OK', 'WebSocket connected to /ws/metrics.');
             };
 
@@ -778,7 +962,7 @@
 
                     if (data.top_stacks) {
                         lastHotspots = data.top_stacks;
-                        renderHotspots(lastHotspots);
+                        renderFlamegraph(lastHotspots);
                     }
                     if (data.diff_report) {
                         lastDiffReport = data.diff_report;
@@ -796,7 +980,7 @@
             };
         }
 
-        addLog('INFO', 'Initializing TachyonPulse Live APM Dashboard...');
+        addLog('INFO', 'TachyonPulse Advanced APM Dashboard initialized.');
         connectWebSocket();
     </script>
 </body>
