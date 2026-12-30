@@ -1,103 +1,106 @@
-# ⚡ TachyonPulse: Zero-Overhead Production Async & Thread Profiler
+```markdown
+# ⚡ TachyonPulse
 
-![CI](https://github.com/sanikagundakar9-alt/tachyon-pulse-profiler/actions/workflows/perf-check.yml/badge.svg)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sanikagundakar9-alt_tachyon-pulse-profiler&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sanikagundakar9-alt_tachyon-pulse-profiler)
+**Zero-Overhead Production Async & Thread Profiler with Live APM Dashboard**
 
-TachyonPulse is a lightweight, external statistical sampler and live APM dashboard designed for mixed `asyncio` + multi-threaded Python services (like FastAPI). It attaches to live Process IDs (PIDs) without code modifications or service restarts, pinpoints event-loop blockers, detects performance regressions across commits, streams real-time metrics and folded stack hotspots over WebSockets, and ships with automated CI/CD, SonarCloud code quality checks, and Docker support.
-
----
-
-## 🚀 Features Implemented (Week 1 – Week 4)
-
-- **External PID Attachment (`profiler/sampler.py`, `profiler/cli.py`):** Attaches to running Python PIDs and tracks CPU overhead, memory RSS, and active threads.
-- **Target Workload Simulator (`target_app/app.py`):** A FastAPI + `asyncio` app with deliberate CPU spikes, memory leaks, and event-loop blockers for benchmarking.
-- **Async-Aware Stack Walker (`profiler/stack_walker.py`):** Reconstructs coroutine `await` chains alongside OS thread dumps into folded stack profiles.
-- **Event-Loop Blocker Detector (`profiler/blocker_detector.py`):** Detects synchronous blocking calls holding the event loop longer than a configurable threshold (default: `20.0 ms`).
-- **Live APM Dashboard (`dashboard/server.py`, `dashboard/index.html`):** Real-time WebSocket streaming (`/ws/metrics`) every 2 seconds featuring live CPU/Memory graphs (Chart.js), top folded stack hotspot bars (Flamegraph view), and a live status indicator.
-- **Differential Regression Engine (`profiler/diff_engine.py`):** Compares Baseline (`Commit A`) vs Current (`Commit B`) folded-stack snapshots (supporting both dict and tuple formats) to automatically detect `REGRESSION` and `IMPROVEMENT` deltas.
-- **Live Regression Alerts:** Built-in dashboard UI panel powered by `DifferentialAnalyzer` highlighting performance regressions and improvements in real time.
-- **CI/CD Ready Diff CLI (`profiler/cli.py`):** Compares JSON snapshots from the terminal with `--min-delta`, `--format json`, and `--fail-on-regression` exit codes (`code 2` on regression).
-- **Unit Test Suite (`tests/test_diff_engine.py`, `tests/test_cli.py`, `pytest.ini`):** Automated, warning-free `pytest` suite verifying snapshot parsing, delta sorting, threshold filtering, report formatting, and CLI diff commands with configured `asyncio` loop scope.
-- **GitHub Actions CI/CD (`.github/workflows/perf-check.yml`):** Automatically installs locked dependencies (`--only-binary :all:`), runs unit tests, and performs differential profiling checks on every push and pull request to `main`.
-- **SonarCloud Code Quality Gate:** Automated static analysis integrated into CI with a passing Quality Gate and resolved reliability/security checks.
-- **Docker Containerization (`Dockerfile`, `docker-compose.yml`, `.dockerignore`):** Secure, non-root containerized setup for running both the live APM dashboard and the target FastAPI app together using explicit file copies and pinned binary-only dependencies.
+TachyonPulse is a lightweight, real-time performance profiler designed for Python **FastAPI** and **`asyncio`** applications. It captures live CPU, memory (RSS), thread, and coroutine stack samples over WebSockets—visualizing bottlenecks through an interactive flamegraph, automated baseline diffing, and Slack/Discord webhook alerts.
 
 ---
 
-## 📊 Mid-Project Review Audit Results
+## ✨ Key Features
 
-Verified using `benchmark_audit.py` with zero changes to the target application code:
-
-| Audit Check | Metric | Target | Result | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **Overhead Audit** | Throughput Degradation | `< 2.0%` | **`0.00%`** | ✅ PASS |
-| **Blocker Detection** | Hidden `50ms` `time.sleep()` in `async def` | Detect `> 20.0 ms` | **`50.13 ms`** (`simulated_async_route`) | ✅ PASS |
-
----
-
-## 🛠️ How to Run Locally
-
-### 1. Install Dependencies
-`pip install --only-binary :all: -r requirements.txt`
-
-### 2. Start the Live APM Dashboard
-`uvicorn dashboard.server:app --reload --port 8050`
-
-Open **`http://127.0.0.1:8050`** in your browser to view live CPU/Memory charts, **Live Regression Alerts**, and folded stack hotspots.
-
-### 3. Run the Mid-Project Benchmark & Audit Suite
-`python benchmark_audit.py`
-
-### 4. Run the Differential CLI (`tachyonpulse diff`)
-Compare two JSON profiling snapshots (`samples/commit_a.json` vs `samples/commit_b.json`):
-
-- **Table report:** `python -m profiler.cli diff samples/commit_a.json samples/commit_b.json`
-- **JSON output:** `python -m profiler.cli diff samples/commit_a.json samples/commit_b.json --format json`
-- **CI/CD mode (exits with code 2 on regression):** `python -m profiler.cli diff samples/commit_a.json samples/commit_b.json --fail-on-regression`
-
-### 5. Run Unit Tests
-Run the full warning-free test suite (configured via `pytest.ini`):
-`python -m pytest -v`
+* **Real-Time WebSocket Telemetry (`/ws/metrics`):** Streams live CPU utilization (%), Memory RSS (MB), active OS/worker threads, and `asyncio` task previews every 2 seconds with near-zero overhead.
+* **Interactive Flamegraph:** Visualize folded stack samples across async tasks and threads with **hover tooltips**, **live search filtering**, and **click-to-zoom** drill-downs.
+* **Baseline Save & Regression Diffing:**
+  * **Server-side live diffing** via `DifferentialAnalyzer` comparing the initial snapshot against current stack samples (`/api/diff`).
+  * **In-browser session diffing** (`Save Baseline` & `Compare` via `localStorage`) with `ALL`, `REGRESSION`, and `IMPROVEMENT` filters.
+* **Dynamic Blocker Threshold Slider:** Adjust event-loop blocker sensitivity on the fly (5 ms to 100 ms).
+* **Pause / Resume Stream:** Freeze live charts and tables to inspect performance spikes without losing data.
+* **One-Click Exports:** Download complete telemetry snapshots as **JSON** or shareable **HTML Performance Reports**.
+* **Webhook Alert Integration (`/api/test-alert`):** Send real-time test alerts directly to **Slack** or **Discord** channels with strict SSRF protection (`urlparse` exact host allowlist).
+* **Live Anomaly & Event Log:** Terminal-style console logging stream events, spikes, baseline comparisons, exports, and alert deliveries with timestamps.
+* **Security & Accessibility Compliant:** Verified against **SonarCloud** (SSRF-safe webhook validation and **WCAG2-A** `aria-label` accessibility support).
 
 ---
 
-## 🐳 Run with Docker
+## 📁 Project Structure
 
-Make sure Docker Desktop is installed and running, then execute:
-
-`docker compose up --build`
-
-- **Live APM Dashboard:** `http://127.0.0.1:8050`
-- **Target Workload App:** `http://127.0.0.1:8000`
-
-*(The `Dockerfile` uses a non-root user (`appuser`), explicit directory copies instead of recursive `COPY . .`, and installs pinned dependencies with `--only-binary :all:`.)*
-
----
-
-## 🗂️ Project Structure
 ```text
-tachyon-pulse-profiler/
-├── .github/workflows/
-│   └── perf-check.yml             # GitHub Actions CI for pytest & diff check
-├── target_app/app.py              # Chaos FastAPI workload simulator
-├── profiler/
-│   ├── sampler.py                 # External PID sampler engine
-│   ├── cli.py                     # CLI attachment & differential diff tool
-│   ├── stack_walker.py            # Async-aware folded stack reconstructor
-│   ├── blocker_detector.py        # Event-loop blocker detector
-│   └── diff_engine.py             # Differential regression analysis engine
+TachyonPulse/
 ├── dashboard/
-│   ├── server.py                  # FastAPI + WebSocket (/ws/metrics) backend
-│   └── index.html                 # Live APM UI, Regression Alerts & Flamegraph hotspots
-├── samples/
-│   ├── commit_a.json              # Baseline profiling snapshot
-│   └── commit_b.json              # Current profiling snapshot
-├── tests/
-│   ├── test_diff_engine.py        # Unit tests for DifferentialAnalyzer
-│   └── test_cli.py                # Unit tests for CLI diff commands
-├── benchmark_audit.py             # Overhead (<2%) & 50ms blocker audit suite
-├── Dockerfile                     # Secure non-root container image definition
-├── docker-compose.yml             # Multi-service setup (dashboard + target app)
-├── .dockerignore                  # Excludes venv, cache & git files from image
-├── pytest.ini                     # Pytest & asyncio fixture loop scope configuration
-└── requirements.txt               # Pinned project dependencies (pip freeze)
+│   ├── server.py          # FastAPI backend, WebSocket telemetry & /api/test-alert
+│   └── index.html         # Live APM Dashboard UI (Chart.js, Flamegraph, Alerts)
+├── profiler/
+│   ├── stack_walker.py    # AsyncStackWalker for thread & asyncio coroutine stacks
+│   └── diff_engine.py     # DifferentialAnalyzer for baseline vs current comparison
+├── README.md
+└── requirements.txt
+
+```
+
+---
+
+## 🚀 Quick Start
+
+### 1. Clone & Install Dependencies
+
+```bash
+git clone [https://github.com/](https://github.com/)<your-username>/TachyonPulse.git
+cd TachyonPulse
+pip install fastapi uvicorn psutil pydantic
+
+```
+
+### 2. Run the Live APM Dashboard
+
+```bash
+uvicorn dashboard.server:app --reload
+
+```
+
+### 3. Open in Browser
+
+Navigate to:
+
+```text
+[http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+```
+
+---
+
+## 🔌 API Endpoints
+
+| Endpoint | Method | Description |
+| --- | --- | --- |
+| `/` | `GET` | Serves the TachyonPulse Live APM Dashboard (`dashboard/index.html`). |
+| `/ws/metrics` | `WebSocket` | Streams real-time CPU, Memory RSS, threads, stack samples, and diff reports every 2s. |
+| `/api/diff` | `GET` | Returns the latest differential comparison against the captured baseline snapshot. |
+| `/api/test-alert` | `POST` | Sends a validated test alert to a Slack or Discord webhook URL. |
+
+### Sample `/api/test-alert` Payload
+
+```json
+{
+  "webhook_url": "[https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN](https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN)",
+  "message": "⚡ TachyonPulse Alert: Event-loop blocker exceeded threshold!"
+}
+
+```
+
+---
+
+## 🛡️ Security & Quality
+
+* **SSRF Protection:** The `/api/test-alert` endpoint parses URLs using `urllib.parse.urlparse`, enforces `https://`, rejects embedded credentials, validates Discord webhook paths, and restricts outbound requests strictly to allowlisted hosts (`hooks.slack.com`, `discord.com`, `discordapp.com`).
+* **Accessibility (WCAG2-A):** All interactive inputs (threshold slider, stack search, webhook URL input) include proper `aria-label` attributes.
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**.
+
+```
+
+```
