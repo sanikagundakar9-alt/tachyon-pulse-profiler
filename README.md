@@ -96,6 +96,10 @@ Navigate to:
 * **Accessibility (WCAG2-A):** All interactive inputs (threshold slider, stack search, webhook URL input) include proper `aria-label` attributes.
 
 ---
+<img width="1906" height="813" alt="image" src="https://github.com/user-attachments/assets/e94e42b6-f7cb-4cfe-b5cd-95fab211d9e1" />
+<img width="1899" height="560" alt="image" src="https://github.com/user-attachments/assets/9b7b8b64-a27a-4373-ba38-6b43d7ad4a97" />
+<img width="1907" height="951" alt="image" src="https://github.com/user-attachments/assets/78bca700-6506-488b-9f8c-0ebfec52571b" />
+
 
 ## 📄 License
 
