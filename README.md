@@ -1,27 +1,40 @@
-```markdown
-# ⚡ TachyonPulse
+# ⚡ TachyonPulse — Step-by-Step Project Progress Log
 
-**Zero-Overhead Production Async & Thread Profiler with Live APM Dashboard**
+## 1. Core Architecture & Live Streaming Setup
+* Built the backend using **FastAPI** (`dashboard/server.py`) integrated with `psutil`, `AsyncStackWalker` (`profiler/stack_walker.py`), and `DifferentialAnalyzer` (`profiler/diff_engine.py`).
+* Implemented a real-time WebSocket endpoint (`/ws/metrics`) streaming **CPU usage (%)**, **Memory RSS (MB)**, **active threads**, `asyncio` task previews, and folded stack samples every **2 seconds**.
+* Added the REST API endpoint (`/api/diff`) to inspect current stack snapshots against the captured baseline.
 
-TachyonPulse is a lightweight, real-time performance profiler designed for Python **FastAPI** and **`asyncio`** applications. It captures live CPU, memory (RSS), thread, and coroutine stack samples over WebSockets—visualizing bottlenecks through an interactive flamegraph, automated baseline diffing, and Slack/Discord webhook alerts.
+## 2. Advanced Live APM Dashboard UI (`dashboard/index.html`)
+* **KPI Cards:** Displayed live CPU utilization, Memory RSS, active OS/worker threads, and a dynamic **Blocker Threshold Slider** (5 ms to 100 ms).
+* **Live Telemetry Charts:** Integrated **Chart.js** to plot real-time CPU Utilization (%) and Memory RSS (MB) streams.
+* **Interactive Flamegraph:** Added folded stack visualization for `asyncio` tasks with **hover tooltips**, **live search filtering**, and **click-to-zoom** drill-downs (with Reset Zoom).
+* **Stream Controls:** Added **Pause / Resume** buttons to freeze live updates and inspect spikes.
+* **Baseline & Regression Diffing:** Built browser-side `localStorage` **Save Baseline** & **Compare** functionality alongside server-side **Live Regression Alerts** (`ALL`, `REGRESSION`, `IMPROVEMENT` filters).
+* **One-Click Exports:** Implemented export buttons for **JSON telemetry snapshots** and shareable **HTML performance reports**.
+* **Live Anomaly & Event Log:** Added a terminal-style console logging WebSocket status, spikes, baseline actions, exports, and webhook alert results with timestamps.
 
----
+## 3. Slack / Discord Webhook Alert Integration
+* Created the `POST /api/test-alert` endpoint in `dashboard/server.py` using Pydantic validation (`WebhookAlertRequest`).
+* Added the **Webhook Alert Integration** UI card in `dashboard/index.html` to paste a Slack/Discord webhook URL and send real-time test alerts.
 
-## ✨ Key Features
+## 4. Security & Accessibility Fixes (SonarCloud Compliance)
+* **SSRF / API Traversal Fix (`dashboard/server.py`):** Secured `send_test_alert()` using `urllib.parse.urlparse()` with strict `https://` enforcement, embedded credential rejection, Discord path validation (`/api/webhooks/`), and an exact host allowlist (`hooks.slack.com`, `discord.com`, `discordapp.com`).
+* **Accessibility Fix — WCAG2-A (`dashboard/index.html`):** Added proper `aria-label` attributes to all interactive inputs:
+  * Blocker Threshold Slider (`thresholdSlider`)
+  * Flamegraph Search Box (`hotspotSearch`)
+  * Webhook URL Input (`webhookUrl`)
+* **Result:** **SonarCloud Code Analysis** passed with **Quality Gate: Passed** (0 security and 0 accessibility issues).
 
-* **Real-Time WebSocket Telemetry (`/ws/metrics`):** Streams live CPU utilization (%), Memory RSS (MB), active OS/worker threads, and `asyncio` task previews every 2 seconds with near-zero overhead.
-* **Interactive Flamegraph:** Visualize folded stack samples across async tasks and threads with **hover tooltips**, **live search filtering**, and **click-to-zoom** drill-downs.
-* **Baseline Save & Regression Diffing:**
-  * **Server-side live diffing** via `DifferentialAnalyzer` comparing the initial snapshot against current stack samples (`/api/diff`).
-  * **In-browser session diffing** (`Save Baseline` & `Compare` via `localStorage`) with `ALL`, `REGRESSION`, and `IMPROVEMENT` filters.
-* **Dynamic Blocker Threshold Slider:** Adjust event-loop blocker sensitivity on the fly (5 ms to 100 ms).
-* **Pause / Resume Stream:** Freeze live charts and tables to inspect performance spikes without losing data.
-* **One-Click Exports:** Download complete telemetry snapshots as **JSON** or shareable **HTML Performance Reports**.
-* **Webhook Alert Integration (`/api/test-alert`):** Send real-time test alerts directly to **Slack** or **Discord** channels with strict SSRF protection (`urlparse` exact host allowlist).
-* **Live Anomaly & Event Log:** Terminal-style console logging stream events, spikes, baseline comparisons, exports, and alert deliveries with timestamps.
-* **Security & Accessibility Compliant:** Verified against **SonarCloud** (SSRF-safe webhook validation and **WCAG2-A** `aria-label` accessibility support).
+## 5. Local Verification & Presentation Prep
+* Verified the live dashboard running locally at `http://127.0.0.1:8000` (CPU ~0.8%, stable Memory RSS ~51.2 MB, 5 active threads, active flamegraph & event logs).
+* Prepared concise **1-minute Marathi and English presentation scripts** covering all dashboard features and live demo flow.
 
----
+## 6. Documentation & GitHub Deployment
+* Created a comprehensive, GitHub-ready `README.md` covering features, project structure, quick-start setup, API endpoints, sample `/api/test-alert` payload, and security/accessibility compliance.
+* Committed and pushed all updates (`dashboard/server.py`, `dashboard/index.html`, `README.md`) to the `main` branch on GitHub.
+* Handled GitHub Actions CI (`perf-check.yml` / `test-and-diff`) queue delay by cancelling and re-running the workflow (with optional `ubuntu-24.04` fallback noted).
+* Planned the `assets/` folder structure and Markdown image links to embed dashboard screenshots directly inside `README.md`.
 
 ## 📁 Project Structure
 
